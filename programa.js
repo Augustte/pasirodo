@@ -3,7 +3,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
 const NUORODA=location.origin+location.pathname;
 const $=s=>document.querySelector(s),main=$('#main');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LYG={v:'Sau',d:'Su vaiku'};
+const LYG={v:'Suaugusiam',d:'Su vaiku'};
 // Ženklai: visi yra viename faile zenklai.svg, čia tik nuorodos į juos.
 const zn=(n,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${c?` color="${c}"`:''}><use href="#${n}"/></svg>`;
 const TEMOS={Juokingiausi:'m-emoticon-lol',Išradimai:'m-lightbulb-on',Istorija:'m-castle',Gyvūnai:'m-paw',Kosmosas:'g-ringed-planet','Kaip tai veikia':'m-cog',Žodžiai:'m-chat',Šventės:'g-party-popper',Lietuva:'m-pine-tree',Kūnas:'m-stomach',Žemė:'m-earth',Maistas:'m-silverware-fork-knife'};
@@ -162,8 +162,7 @@ const tekstu=L=>L.map(({k,p,t})=>`- [ ] ${Did(k.antraste)} (${k.id})\n  ${p.join
 const iGit=L=>{const u=b=>`${SARASUI}?title=${encodeURIComponent('Pastabos apie korteles: '+L.length)}&body=${encodeURIComponent(b)}`,v=u(tekstu(L));return v.length<7500?[v,0]:[u('Įklijuok čia nukopijuotą sąrašą.'),1]};
 function nustatymai(){
   const L=sarasas(),[g,ilgas]=iGit(L);
-  main.innerHTML=antr('Nustatymai','')+`<div class="in nst"><h2 class="sek">Kam skaitai</h2><div class="kam" role="group" aria-label="Kam skaitai">${Object.keys(LYG).map(l=>`<button data-lyg="${l}" aria-pressed="${l===lyg}"><b>${KAM[l][0]}</b><small>${KAM[l][1]}</small></button>`).join('')}</div>
-  <h2 class="sek">Pastabos apie faktus${L.length?': '+L.length:''}</h2>${L.length?`<div class="row"><button class="b" data-pkop>Kopijuoti sąrašą</button><a class="b p" data-pgit target="_blank" rel="noopener" href="${esc(g)}">Kelti į GitHub</a></div><p class="pst">${ilgas?'Sąrašas ilgas, todėl jis bus nukopijuotas: atsidariusiame puslapyje tik įklijuok. ':''}GitHube sąrašą matys visi. Prieš paskelbiant jį dar galima peržiūrėti.</p>
+  main.innerHTML=antr('Nustatymai','')+`<div class="in nst"><h2 class="sek">Pastabos apie faktus${L.length?': '+L.length:''}</h2>${L.length?`<div class="row"><button class="b" data-pkop>Kopijuoti sąrašą</button><a class="b p" data-pgit target="_blank" rel="noopener" href="${esc(g)}">Kelti į GitHub</a></div><p class="pst">${ilgas?'Sąrašas ilgas, todėl jis bus nukopijuotas: atsidariusiame puslapyje tik įklijuok. ':''}GitHube sąrašą matys visi. Prieš paskelbiant jį dar galima peržiūrėti.</p>
   <ul class="queue">${L.map(({k,a,p,t})=>`<li><h3>${esc(Did(k.antraste))}</h3>${p.length?`<p>${esc(p.join(', '))}</p>`:''}${t?`<p>${esc(t)}</p>`:''}<div class="ve"><button class="ln" data-klaida="${k.id}">${a?'Keisti':'Papildyti'}</button>${a?`<button class="ln" data-ptr="${k.id}">Ištrinti</button>`:''}</div></li>`).join('')}</ul>`:'<p>Kol kas tuščia. Radus klaidą, po fakto istorija paspausk „Radau klaidą“, ir pastaba atsiras čia.</p>'}
   ${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<h2 class="sek">Įsidiegti kaip programėlę</h2><p>iPhone: Safari naršyklėje „Dalintis“, tada „Į pradžios ekraną“. Android: naršyklės meniu, tada „Įdiegti programą“.</p>`}<h2 class="sek">Apie „Pasirodo“</h2><p><a href="#tikriname">Kaip tikriname faktus</a></p>${gali?'<p><a href="#vertinimas">Vertinti korteles iš eilės</a></p>':''}</div>`;
 }
@@ -176,7 +175,7 @@ const virsus=()=>{
     if(a?.dataset.i){c=v=a.style.getPropertyValue('--f').trim();const s=sr[+a.dataset.i],z=a.querySelector('.vz');
       if(z&&s&&P[s.id]&&f.scrollTop<a.offsetTop+z.offsetHeight){const m=lankoF(P[s.id],0)[0].match(/offset="([\d.]+%)" stop-color="(#\w+)".*stop-color="(#\w+)"/);if(m)v=`linear-gradient(90deg,${m[2]} ${m[1]},${m[3]} ${m[1]})`}}
   }
-  if(v+c===virsB)return;virsB=v+c;v?e.style.setProperty('--virs',v):e.style.removeProperty('--virs');v?e.style.setProperty('--virsf',c):e.style.removeProperty('--virsf');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);
+  if(v+c===virsB)return;virsB=v+c;v?e.style.setProperty('--virs',v):e.style.removeProperty('--virs');v?e.style.setProperty('--virsf',c):e.style.removeProperty('--virsf');e.style.setProperty('--virst',v?rasalas(c):'#23201e');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);
 };
 // Vertinimo juosta po kortele.
 function juosta(){
@@ -207,17 +206,23 @@ function vertinimas(){
   <h2 class="sek">Pastaba apie visą programėlę</h2><form id="vf"><textarea id="vp" rows="3" maxlength="4000" required aria-label="Pastaba apie visą programėlę" placeholder="Kas neveikia, trukdo ar negražu?">${esc(juod)}</textarea><button class="b">Išsaugoti pastabą</button><div id="vm" role="status"></div></form><ul class="queue">${(pastabos||[]).slice().reverse().map(x=>`<li>${esc(x.k)}</li>`).join('')}</ul>
   <h2 class="sek">Netinka: ${liko.length}</h2>${liko.length?`<ul class="queue">${liko.map(k=>`<li><button data-vei="${k.id}"><b>${esc(Did(k.antraste))}</b></button><p>${esc([...V[k.id].p,V[k.id].k].filter(Boolean).join('. ')||'Be priežasties')}</p></li>`).join('')}</ul>`:'<p>Kol kas nieko.</p>'}</div>`;
 }
-const mygt=()=>{const b=$('#kas');b.hidden=document.body.classList.contains('sr')===tel();b.classList.toggle('on',!!tema||lyg==='d');b.innerHTML=`${zn(tema?TEMOS[tema]:'m-tune-variant')}<span>${esc(tema||'Visos temos')}${lyg==='d'?', su vaiku':''}</span>`};
+// Telefone mygtukas viršuje dešinėje rodo tik pasirinktą temą ir ją nuima; kompiuteryje jis atidaro filtrą.
+const mygt=()=>{const b=$('#kas'),t=tel();b.hidden=!document.body.classList.contains('sr')||t&&!tema;b.classList.toggle('on',!!tema||lyg==='d');t?b.setAttribute('aria-label','Nuimti temą '+tema):b.removeAttribute('aria-label');b.innerHTML=t?`<span>${esc(tema)}</span>${zn('m-close-thick')}`:`${zn(tema?TEMOS[tema]:'m-tune-variant')}<span>${esc(tema||'Visos temos')}${lyg==='d'?', su vaiku':''}</span>`};
 const temuSar=()=>Object.entries(TEMOS).filter(([t])=>tinka().some(k=>k.temos.includes(t)));
 const temosM=(t,z,a)=>`<button class="te" ${a}>${zn(z)}${esc(t||'Viskas')}</button>`;
-const KAM={v:['Sau','Tekstai suaugusiems'],d:['Su vaiku','Trumpiau, kai kur su bandymu']};
-function rinkis(){
-  $('#pas').innerHTML=`<div class="pas"><h2>Ką rodyti</h2>
-  <div class="fl" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>`<button data-tema="${esc(t)}" aria-pressed="${t===tema}">${zn(z)}${esc(t||'Visos temos')}</button>`).join('')}</div>
-  <div class="kam" role="group" aria-label="Kam"${vert?' hidden':''}>${Object.keys(LYG).map(l=>`<button data-lyg="${l}" aria-pressed="${l===lyg}"><b>${KAM[l][0]}</b><small>${KAM[l][1]}</small></button>`).join('')}</div>
-  <button class="b" data-uzdaryk>Rodyti</button></div>`;
+// Kam skirti tekstai (didelis perjungiklis) ir temos. Tas pats telefono meniu ir kompiuterio filtre.
+const filtras=()=>`<div class="kam" role="group" aria-label="Kam skirti tekstai"${vert?' hidden':''}>${['d','v'].map(l=>`<button data-lyg="${l}" aria-pressed="${l===lyg}">${LYG[l]}</button>`).join('')}</div>
+  <div class="fl" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>`<button data-tema="${esc(t)}" aria-pressed="${t===tema}">${zn(z)}${esc(t||'Visos temos')}</button>`).join('')}</div>`;
+const VIETOS={temos:['Paieška','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/>'],srautas:['Srautas','<rect x="4" y="3.500" width="16" height="17" rx="3.500"/><path d="M4 15.500Q12 9.500 20 15.500"/>'],spek:['Spėk','<circle cx="12" cy="12" r="9"/><path d="M9.300 9.600a2.800 2.800 0 1 1 4.300 2.300c-1 .7-1.600 1.200-1.600 2.200M12 17v.01"/>'],mano:['Kolekcija','<path d="M6 5.500a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15l-6-4.600-6 4.600z"/>'],nustatymai:['Nustatymai','<path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle cx="14" cy="8" r="2.700"/><circle cx="10" cy="16" r="2.700"/>']};
+let vieta='';
+function meniu(){
+  $('#men').innerHTML=`<nav aria-label="Puslapiai">${Object.entries(VIETOS).map(([h,[t,d]])=>`<a href="#${h}"${h===vieta?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</a>`).join('')}</nav>${filtras()}`;
 }
-const persijunk=()=>{naujasSr();if(tema&&!tinka().some(temoje))tema='';if(document.body.classList.contains('sr'))srautas();else if(dabar==='temos')rez();mygt();const f=document.activeElement?.dataset,s=f&&Object.entries(f)[0];rinkis();if(s)$(`#pas [data-${s[0]}="${CSS.escape(s[1])}"]`)?.focus()};
+function rinkis(){
+  if($('#men').open){meniu();return}
+  $('#pas').innerHTML=`<div class="pas"><h2>Ką rodyti</h2>${filtras()}<button class="b" data-uzdaryk>Rodyti</button></div>`;
+}
+const persijunk=()=>{naujasSr();if(tema&&!tinka().some(temoje))tema='';if(document.body.classList.contains('sr'))srautas();else if(dabar==='temos')rez();mygt();virsus();const f=document.activeElement?.dataset,s=f&&Object.entries(f)[0];rinkis();if(s)$(`dialog[open] [data-${s[0]}="${CSS.escape(s[1])}"]`)?.focus()};
 
 function temos(){
   main.innerHTML=antr('Paieška',`Ieškok tarp ${K.length} faktų arba pasirink temą.`)+`<div class="in" style="padding-top:20px"><input id="ieska" type="search" placeholder="Pavyzdžiui: katė, Vilnius, medus" aria-label="Ieškoti kortelių" value="${esc(ieska)}"><div id="rez" aria-live="polite"></div></div>`;
@@ -274,20 +279,22 @@ function eik(){
   document.body.classList.toggle('sr',sraute);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.title=k?`${sp?k.trumpai:Did(k.antraste)} | Pasirodo`:p==='srautas'?'Pasirodo':`${{spek:'Spėk',temos:'Paieška',mano:'Kolekcija',nustatymai:'Nustatymai',tikriname:'Kaip tikriname',vertinimas:'Vertinimas'}[p]} | Pasirodo`;
-  PUSL[p]();mygt();juosta();virsus();
+  vieta=p;$('#vieta').textContent=VIETOS[p]?.[0]||{tikriname:'Kaip tikriname',vertinimas:'Vertinimas'}[p];PUSL[p]();mygt();juosta();virsus();
   if(dabar!==h){scrollTo(0,scroll[h]||0);if(!pirmas||sraute)$(sraute?'.feed':'h1')?.focus({preventScroll:true})}
   dabar=h;
 }
 addEventListener('hashchange',eik);
-mq.addEventListener('change',()=>{if($('.feed'))srautas();mygt()});
+mq.addEventListener('change',()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());if($('.feed'))srautas();mygt();virsus()});
 let pl=innerWidth+'x'+innerHeight;const vel=()=>document.querySelectorAll('.feed .sl').forEach(tilpk);addEventListener('resize',()=>{const n=innerWidth+'x'+innerHeight;if(n!==pl){pl=n;vel()}});document.fonts?.ready.then(vel);
 document.addEventListener('click',async ev=>{
-  if(ev.target.id==='pas'||ev.target.id==='vd'){ev.target.close();return}
+  if(ev.target.id==='pas'||ev.target.id==='vd'||ev.target.id==='men'&&ev.clientX>ev.target.getBoundingClientRect().right-4){ev.target.close();return}
+  if(ev.target.closest('#men a')){$('#men').close();return}
   const b=ev.target.closest('button,a[data-pgit]');if(!b)return;const d=b.dataset;
-  if(b.id==='kas'){rinkis();$('#pas').showModal()}
+  if(b.id==='mm'){meniu();$('#men').showModal();$('#men [aria-current]')?.focus()}
+  else if(b.id==='kas'){if(tel()){tema='';persijunk()}else{rinkis();$('#pas').showModal()}}
   else if('uzdaryk'in d){$('#pas').close();if(!document.body.classList.contains('sr'))location.hash=spelioti?'spek':'srautas'}
-  else if(d.lyg){lyg=d.lyg;store.set('lygis',lyg);if($('#pas').open)persijunk();else{naujasSr();eik();$(`main [data-lyg="${lyg}"]`)?.focus()}}
-  else if(d.tema!==undefined){tema=d.tema;persijunk()}
+  else if(d.lyg){lyg=d.lyg;store.set('lygis',lyg);if($('dialog[open]'))persijunk();else{naujasSr();eik();$(`main [data-lyg="${lyg}"]`)?.focus()}}
+  else if(d.tema!==undefined){tema=d.tema;const m=$('#men');if(m.open){m.close();if(document.body.classList.contains('sr'))persijunk();else{naujasSr();location.hash='srautas'}}else persijunk()}
   else if(d.klaida)klaida(d.klaida);
   else if('pzx'in d)$('#pz').close();
   else if('pzs'in d){const v=$('#pz'),p=[...v.querySelectorAll('[aria-pressed=true]')].map(x=>x.textContent),t=$('#pk').value.trim();if(!p.length&&!t){$('#pm').textContent='Pasirink priežastį arba parašyk komentarą.';return}v.close();rasykP(v.dataset.id,{p,k:t});if(dabar!=='nustatymai')pranesk('Išsaugota. Visas sąrašas yra nustatymuose.')}

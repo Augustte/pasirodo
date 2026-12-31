@@ -12,10 +12,11 @@
 </head>
 <body>
 <div id="zenklai" aria-hidden="true"></div>
-<header><a class="logo" href="#srautas" aria-label="Pasirodo, į srautą">Pasirodo</a>
-<nav aria-label="Puslapiai"><a href="#srautas"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-home-variant"/></svg>Srautas</a><a href="#spek"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-help-circle"/></svg>Spėk</a><a href="#temos"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-magnify"/></svg>Paieška</a><a href="#mano"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-bookmark"/></svg>Kolekcija</a><a href="#nustatymai"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-cog"/></svg>Nustatymai</a><a href="#tikriname"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#m-check-decagram"/></svg>Tikrinimas</a></nav>
-<button class="kas" id="kas" aria-haspopup="dialog" hidden></button></header>
+<header><button id="mm" aria-haspopup="dialog" aria-label="Meniu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><b id="vieta"></b><a class="logo" href="#srautas" aria-label="Pasirodo, į srautą">Pasirodo</a>
+<nav aria-label="Puslapiai"><a href="#temos">Paieška</a><a href="#srautas">Srautas</a><a href="#spek">Spėk</a><a href="#mano">Kolekcija</a><a href="#nustatymai">Nustatymai</a><a href="#tikriname">Tikrinimas</a></nav>
+<button class="kas" id="kas" hidden></button></header>
 <main id="main"><p class="in">Kraunamos kortelės…</p></main>
+<dialog id="men" aria-label="Meniu"></dialog>
 <dialog id="pas" aria-label="Ką rodyti"></dialog>
 <div id="pran" role="status"></div>
 <script src="programa.js"></script>
