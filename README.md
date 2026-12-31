@@ -21,7 +21,7 @@ Kartą atidaryta programėlė veikia ir be interneto. Išsaugoti faktai lieka ti
 | `index.html`, `programa.js`, `stilius.css` | pati programėlė |
 | `sw.js`, `manifest.webmanifest`, `ikona-*` | įsidiegimas ir veikimas be interneto |
 
-Tekstus parengė ir šaltinius tikrino Claude. Radus klaidą, galima parašyti skiltyje „Issues“.
+Tekstus parengė ir šaltinius tikrino Claude. Radus klaidą, prie fakto paspausk „Radau klaidą“. Pastabų sąrašą iš „Nustatymų“ galima nukopijuoti arba įkelti į „Issues“.
 
 ## Svetimi ženklai ir šriftas
 
