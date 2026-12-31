@@ -24,7 +24,7 @@ const pamatyk=id=>{if(!matyta.has(id)){matyta.add(id);store.set('matyta',[...mat
 const scroll={};let dabar='';
 const tinka=()=>K.filter(k=>k.tekstai[lyg]);
 const mais=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const Did=s=>s[0].toUpperCase()+s.slice(1);
+const Did=s=>s.replace(/^„?./u,x=>x.toUpperCase());
 // Vertinimas: paslėptas režimas savininkei. Įvertinimai gula į duomenų bazę vertinimai/<kortelės id>, kopija lieka naršyklėje, kol neišsiųsta (n).
 // h yra kortelės turinio žyma: jei tekstas ar schema po įvertinimo pakeisti, kortelė vėl prašoma įvertinti.
 const PRIEZ=['Neįdomu','Jau girdėta','Neaišku','Antraštė prasta','Kalbos klaida','Skamba nelietuviškai','Per daug teksto','Netikiu faktu','Schema neaiški','Schema negraži','Klausimas prastas','Netinka vaikui'];
@@ -59,8 +59,8 @@ function pildyk(){
 }
 const saug=k=>`<button class="b p" data-mano="${k.id}" aria-pressed="${mano.has(k.id)}">${mano.has(k.id)?'Išsaugota':'Išsaugoti'}</button><button class="b p" data-dalis="${k.id}">Dalintis</button>`;
 // Atsakymas: žalios raidės su varnele visada rodo teisingą, raudonos su kryželiu – tavo klaidą.
-const vz_={ne:'M5 5L19 19M19 5L5 19',taip:'M4 13L10 19L20 6'},blok=(c,z,t)=>`<p class="${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${vz_[c]}" fill="none" stroke="currentColor" stroke-width="4"/></svg><span>${z} <b>${esc(t)}</b></span></p>`;
-const verd=(k,n)=>{if(n===undefined)return'';const a=k.ats;return`<div class="verd" role="status">${n===a.t?blok('taip','Atspėjai!',a.v[a.t]):blok('ne','Ne visai.',a.v[n])+blok('taip','Teisingai:',a.v[a.t])}</div>`};
+const vz_={ne:'M5 5L19 19M19 5L5 19',taip:'M4 13L10 19L20 6'},blok=(c,z,t)=>`<p class="${c}"><svg viewBox="0 0 24 24" ${c==='ne'?'role="img" aria-label="Neteisingai:"':'aria-hidden="true"'}><path d="${vz_[c]}" fill="none" stroke="currentColor" stroke-width="4"/></svg><span>${z&&z+' '}<b>${esc(t)}</b></span></p>`;
+const verd=(k,n)=>{if(n===undefined)return'';const a=k.ats;return`<div class="verd" role="status">${n===a.t?blok('taip','Atspėjai!',a.v[a.t]):blok('ne','',a.v[n])+blok('taip','Teisingai:',a.v[a.t])}</div>`};
 const ats=(k,o,i)=>`<div class="ats">${o.map(n=>`<button data-spek="${i}" data-n="${n}">${esc(k.ats.v[n])}</button>`).join('')}</div>`;
 const lietuv=u=>/^https?:\/\/[^/]*\.lt(\/|$)/.test(u)&&!/^https?:\/\/[^/]+\/en\//.test(u);
 const past=t=>t.map(p=>`<p>${esc(p)}</p>`).join('');
