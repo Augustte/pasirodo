@@ -218,7 +218,7 @@ const filtras=()=>`<div class="kam" role="group" aria-label="Kam skirti tekstai"
 const VIETOS={temos:['Paieška','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/>'],srautas:['Srautas','<rect x="4" y="3.500" width="16" height="17" rx="3.500"/><path d="M4 15.500Q12 9.500 20 15.500"/>'],spek:['Spėk','<circle cx="12" cy="12" r="9"/><path d="M9.300 9.600a2.800 2.800 0 1 1 4.300 2.300c-1 .7-1.600 1.200-1.600 2.200M12 17v.01"/>'],mano:['Kolekcija','<path d="M6 5.500a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15l-6-4.600-6 4.600z"/>'],nustatymai:['Nustatymai','<path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle cx="14" cy="8" r="2.700"/><circle cx="10" cy="16" r="2.700"/>']};
 let vieta='';
 function meniu(){
-  $('#men').innerHTML=`<nav aria-label="Puslapiai">${Object.entries(VIETOS).map(([h,[t,d]])=>`<a href="#${h}"${h===vieta?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</a>`).join('')}</nav>${filtras()}`;
+  $('#men').innerHTML=`<div class="zyma" aria-hidden="true">${$('.logo').innerHTML}</div><nav aria-label="Puslapiai">${Object.entries(VIETOS).map(([h,[t,d]])=>`<a href="#${h}"${h===vieta?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</a>`).join('')}</nav>${filtras()}`;
 }
 function rinkis(){
   if($('#men').open){meniu();return}
