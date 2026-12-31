@@ -1,0 +1,298 @@
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{
+const NUORODA=location.origin+location.pathname,KLAIDOS='https://github.com/Augustte/pasirodo/issues/new';
+const $=s=>document.querySelector(s),main=$('#main');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LYG={v:'Sau',d:'Su vaiku'};
+// Ženklai: visi yra viename faile zenklai.svg, čia tik nuorodos į juos.
+const zn=(n,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${c?` color="${c}"`:''}><use href="#${n}"/></svg>`;
+const TEMOS={Juokingiausi:'m-emoticon-lol',Išradimai:'m-lightbulb-on',Istorija:'m-castle',Gyvūnai:'m-paw',Kosmosas:'g-ringed-planet','Kaip tai veikia':'m-cog',Žodžiai:'m-chat',Šventės:'g-party-popper',Lietuva:'m-pine-tree',Kūnas:'m-stomach',Žemė:'m-earth',Maistas:'m-silverware-fork-knife'};
+// Rašalas ant spalvoto fono: tamsus arba baltas, kad visada būtų aišku skaityti.
+const rasalas=h=>{const v=[1,3,5].map(i=>{const x=parseInt(h.slice(i,i+2),16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]<.24?'#fff':'#23201e'};
+const fon=h=>{const t=rasalas(h);return`--f:${h};--t:${t};--tb:${t==='#fff'?'#23201e':'#fff'}`};
+const pranesk=s=>{const e=$('#pran');e.textContent=s;clearTimeout(pranesk.t);pranesk.t=setTimeout(()=>e.textContent='',2400)};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('pasirodo-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('pasirodo-'+k,JSON.stringify(v))}catch{}}};
+let K=[],P={},S={},lyg=store.get('lygis','v'),spelioti=store.get('spelioti',false),tema='',ieska='',kiek=24,sr=[],sri=0,zaid=null,Z={},db=null,as_=null,eile=null,klaida='',ilga=0;
+// Telefone kortelė yra vienas ištisinis slinkimas (schema, pavadinimas, tekstas), kompiuteryje schema kairėje, tekstas dešinėje.
+const mq=matchMedia('(max-width:899px)'),tel=()=>mq.matches;
+if(!LYG[lyg])lyg='v';
+// matyta: šio rato kortelės, išvalomos, kai viskas perskaityta.
+let matyta=new Set(store.get('matyta',[])),mano=new Set(store.get('mano',[]));
+const pamatyk=id=>{if(!matyta.has(id)){matyta.add(id);store.set('matyta',[...matyta])}};
+const scroll={};let dabar='';
+const tinka=()=>K.filter(k=>k.tekstai[lyg]);
+const mais=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const Did=s=>s[0].toUpperCase()+s.slice(1);
+// Vertinimas: paslėptas režimas savininkei. Įvertinimai gula į duomenų bazę vertinimai/<kortelės id>, kopija lieka naršyklėje, kol neišsiųsta (n).
+// h yra kortelės turinio žyma: jei tekstas ar schema po įvertinimo pakeisti, kortelė vėl prašoma įvertinti.
+const PRIEZ=['Neįdomu','Jau girdėta','Neaišku','Antraštė prasta','Kalbos klaida','Skamba nelietuviškai','Per daug teksto','Netikiu faktu','Schema neaiški','Schema negraži','Klausimas prastas','Netinka vaikui'];
+let gali=false,vert=false,V=store.get('vertinimai',{}),pastabos=null,siunc=false,sauk=false,nepav=false;
+const zymos={},zyma=k=>zymos[k.id]??=(s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)})(JSON.stringify([k.antraste,k.spek,k.ats,k.tekstai,k.faktai,k.skaicius,k.paneigti,Z[k.id]]));
+const iverta=k=>V[k.id]?.h===zyma(k);
+const rezimas=()=>{if(vert){lyg='v';spelioti=false}else{lyg=store.get('lygis','v');if(!LYG[lyg])lyg='v';spelioti=store.get('spelioti',false)}document.body.classList.toggle('vt',vert)};
+const klaus=k=>spelioti&&k.ats&&!matyta.has(k.id);
+// Schema: schemos.json saugo kiekvienos kortelės fono spalvą (f) ir piešinį (s), žr. Dirbtuvė/zenklai.
+const TUSCIA={f:'#E3E6E8',s:''},sch=k=>Z[k.id]||TUSCIA;
+const card=k=>{const q=klaus(k);return`<a class="card" href="#${k.id}"><span class="mz ${q?'kq':''}" style="${fon(sch(k).f)}" aria-hidden="true">${q?'?':sch(k).s}</span><h3>${esc(q?k.spek:Did(k.antraste))}</h3></a>`};
+const antr=(h,t)=>`<div class="top in"><h1 tabindex="-1">${h}</h1><p>${t}</p></div>`;
+
+// Srautas be galo: pirma nematytos, gretimos vis iš kitos temos. Kai viskas pamatyta, ratas pradedamas iš naujo.
+const temoje=k=>!tema||k.temos.includes(tema);
+function pildyk(){
+  const v=tinka().filter(temoje);if(!v.length)return;
+  let n=v.filter(k=>!(vert?iverta(k):matyta.has(k.id))&&!sr.some(s=>s.id===k.id));
+  if(!n.length&&vert){if(sr.at(-1)?.r!=='gal')sr.push({id:'_galas',r:'gal',vt:1});return}
+  if(!n.length){sr.push({id:'_galas',r:'gal',n:v.length,tema});v.forEach(k=>matyta.delete(k.id));store.set('matyta',[...matyta]);const pask=new Set(sr.slice(-Math.min(8,v.length-1)).map(s=>s.id));n=v.filter(k=>!pask.has(k.id));if(!n.length)n=v}
+  mais(n);
+  if(!matyta.size&&!sr.length){const i=n.findIndex(k=>k.id==='vombatai');if(i>0)n.unshift(...n.splice(i,1))}
+  let pr=P[sr.at(-1)?.id]?.tema||'',pf=P[sr.at(-1)?.id]?sch(P[sr.at(-1).id]).f:'';
+  while(n.length){const i=Math.max(0,(j=>j<0?n.findIndex(k=>k.tema!==pr):j)(n.findIndex(k=>k.tema!==pr&&sch(k).f!==pf))),k=n.splice(i,1)[0];pr=k.tema;pf=sch(k).f;
+    sr.push({id:k.id,r:spelioti&&k.ats?'sp':'fa',o:k.ats?mais(k.ats.v.map((_,i)=>i)):0})}
+}
+const saug=k=>`<button class="b p" data-mano="${k.id}" aria-pressed="${mano.has(k.id)}">${mano.has(k.id)?'Išsaugota':'Išsaugoti'}</button><button class="b p" data-dalis="${k.id}">Dalintis</button>`;
+const verd=(k,n)=>{if(n===undefined)return'';const t=n===k.ats.t;return`<div class="verd" role="status">${t?'Atspėjai!':'Ne visai.'} <span>${t?'':'Teisingai: '}${esc(k.ats.v[k.ats.t])}</span></div>`};
+const ats=(k,o,i)=>`<div class="ats">${o.map(n=>`<button data-spek="${i}" data-n="${n}">${esc(k.ats.v[n])}</button>`).join('')}</div>`;
+const lietuv=u=>/^https?:\/\/[^/]*\.lt(\/|$)/.test(u)&&!/^https?:\/\/[^/]+\/en\//.test(u);
+const past=t=>t.map(p=>`<p>${esc(p)}</p>`).join('');
+// Visa kortelė yra vienas tekstas: esmė prie schemos, po jos paaiškinimas, smulkmenos ir šaltiniai.
+function dalys(k){
+  const l=k.tekstai[lyg]?lyg:Object.keys(k.tekstai)[0],x=k.tekstai[l],[p,...kt]=x.t.split('\n'),v=l==='d'&&k.tekstai.v?k.tekstai.v.t.split('\n'):[];
+  return{
+    esme:`<p>${esc(p)}</p>`,
+    toliau:past(kt)+(x.veikla?`<p class="veik"><b>Pabandykite kartu.</b> ${esc(x.veikla)}</p>`:'')+(v.length?`<p class="sg">Suaugusiajam</p>${past(v)}`:'')
+    +(k.skaicius?`<div class="skc"><b>${esc(k.skaicius[0])}</b><p>${esc(k.skaicius[1])}</p></div>`:'')+(k.faktai.length?`<div class="fk">${k.faktai.map(([a,b])=>`<p><b>${esc(a)}.</b> ${esc(b)}</p>`).join('')}</div>`:'')+(k.zaidimas?'<section class="zaid"></section>':''),
+    vt:vert?(k.ats?`<div class="vtb"><b>Klausimas režime „Spėti“</b><p>${esc(k.spek)}</p><ul>${k.ats.v.map((a,i)=>`<li>${i===k.ats.t?'✓':'–'} ${esc(a)}</li>`).join('')}</ul></div>`:'')+(k.tekstai.d?`<div class="vtb"><b>Su vaiku</b>${past(k.tekstai.d.t.split('\n'))}<p><b>Pabandykite kartu.</b> ${esc(k.tekstai.d.veikla)}</p></div>`:''):'',
+    salt:`<section class="src"><h3>Iš kur tai žinome</h3><ul>${k.saltiniai.map(i=>S[i]).filter(Boolean).map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.pavadinimas)}</a>${lietuv(x.url)?'':' (angl.)'}</li>`).join('')}</ul>${k.busena[0]==='g'?'<p><b>Šaltiniai nesutaria.</b></p>':''}${k.paneigti?`<p>${esc(k.paneigti)}</p>`:''}<a target="_blank" rel="noopener" href="${KLAIDOS}?title=${encodeURIComponent(`Klaida kortelėje „${k.trumpai}“ (${k.id})`)}">Radau klaidą</a> <a class="tt" href="#tikriname">Kaip tikriname</a></section>`,
+  };
+}
+// Jei schemos fonas padalytas į dvi spalvas, lankas padalijamas taip pat.
+const lankoF=(k,i)=>{const B=k?[...sch(k).s.matchAll(/<rect x="(-?[\d.]+)" y="-900" width="([\d.]+)"[^>]*fill="(#\w+)"/g)].filter(m=>m[2]>100):[];if(!B.length)return['','var(--f)'];
+  const d=B.at(-1),x=(50+(d[1]-300)*.157).toFixed(1),a=B.length>1?B[0][3]:sch(k).f;return[`<linearGradient id="lk${i}" gradientUnits="userSpaceOnUse" x1="0" x2="400"><stop offset="${x}%" stop-color="${a}"/><stop offset="${x}%" stop-color="${d[3]}"/></linearGradient>`,`url(#lk${i})`]};
+// Telefone tarp faktų visada tas pats skiriklis: kito fakto spalva kyla lanku, kaip planetos horizontas.
+const lankas=i=>{if(!i||!tel())return'';const p=P[sr[i-1]?.id],s=sr[i],[g,c]=lankoF(s.r==='sp'&&s.n===undefined?null:P[s.id],i);return`<svg class="lk" viewBox="0 0 400 56" aria-hidden="true">${g}<path d="M-20 70V50Q200 -6 420 50V70z" fill="${c}" stroke="${p?rasalas(sch(p).f):'#23201e'}" stroke-width="3"/></svg>`};
+// Susijęs faktas rodomas savo spalva; jei ji per panaši į foną ar kaimyną, parenkama ryškesnė.
+const RYSK=['#E5A823','#1F6FB5','#8CC4DE','#D6352B','#2E8B57','#6D4A8C','#16324F'],skirt=(a,b)=>Math.hypot(...[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16)));
+const spalvos=(k,v)=>{const U=[tel()?sch(k).f:'#FFFFFF'];return v.map(([y])=>{const c=[sch(y).f,...RYSK].find(c=>U.every(u=>skirt(u,c)>95))||'#23201e';U.push(c);return c})};
+const susije=(k,i)=>{const v=k.rysiai.map(r=>[P[r.i],r.k]).filter(([y])=>y?.tekstai[lyg]).sort(([a],[b])=>matyta.has(a.id)-matyta.has(b.id)).slice(0,3);const C=spalvos(k,v);return v.length?`<nav class="kur" aria-label="Susijusios kortelės">${v.map(([y,w],n)=>`<button style="--fk:${C[n]};--tk:${rasalas(C[n])}" data-kelk="${y.id}"><b>${esc(y.trumpai)}</b><small>${esc(w)}</small></button>`).join('')}</nav>`:''};
+const slin=k=>k.id==='kukuruzai'?'<label class="slin">Kaitink grūdą<input type="range" min="20" max="200" value="90" data-karstis></label>':k.id==='eifelis'?'<label class="slin">Pastumk saulę<input type="range" min="-100" max="100" value="-80" data-saule></label>':'';
+const galas=(s,i)=>{const kv=s.vt?['Viskas įvertinta',tema?`Temoje „${tema}“ neįvertintų kortelių nebėra.`:'Neįvertintų kortelių nebėra. Pataisytos grįš čia iš naujo.']:[s.tema?`Temoje „${s.tema}“ jau matei viską`:'Jau matei viską',`Faktų: ${s.n}. Toliau jie kartosis, kol atsiras naujų.`];
+  return`<article class="sl kl gal" data-i="${i}" style="${fon('#E5A823')}">${lankas(i)}<div class="er"><div class="kls"><h2 tabindex="-1">${esc(kv[0])}</h2><p>${esc(kv[1])}</p>${s.vt?'<div><a class="b" href="#vertinimas">Kas netinka</a></div>':''}</div></div></article>`};
+function skaidre(s,i){
+  if(s.r==='gal')return galas(s,i);
+  const k=P[s.id],z=sch(k),st=fon(z.f);
+  if(s.r==='sp'&&s.n===undefined)return`<article class="sl kl" data-i="${i}" style="${st}">${lankas(i)}<div class="er"><div class="kls"><h2 tabindex="-1">${esc(k.spek)}</h2>${ats(k,s.o,i)}</div></div></article>`;
+  const d=dalys(k),m=`<div class="row">${saug(k)}</div>`;
+  if(tel())return`<article class="sl tl" data-i="${i}" style="${st}">${lankas(i)}<figure class="vz">${z.s}${slin(k)}</figure><div class="ti">${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2></div><div class="is">${d.esme}${d.toliau}${d.vt}${m}${d.salt}${susije(k,i)}</div></article>`;
+  return`<article class="sl" data-i="${i}" style="${st}"><div class="er"><div class="p1"><figure class="vz">${z.s}${slin(k)}</figure><div class="tx">${i||vert||store.get('pazistu')?'':'<div class="pz"><b>Įdomūs patikrinti faktai</b><span>Skrolink žemyn: pirma istorija, tada kitas faktas.</span></div>'}${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2><span class="zem" aria-hidden="true">${zn('m-arrow-down')}</span>${d.esme}${m}</div></div><div class="p2"><div class="tol">${d.toliau}${d.vt}${d.salt}${susije(k,i)}${m}</div></div></div></article>`;
+}
+// Dvi kortelės, kurių schemą galima pajudinti.
+const J='#23201e',vid=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const lenk=(s,x)=>{const b=s.querySelector('.bok');if(!b)return;const d=-x*70,q=h=>380+d*h*h,y=h=>470-h*400,w=h=>112*Math.pow(1-h,2.2)+4,L=[],P_=[];for(let i=0;i<=20;i++){const h=i/20;L.push(`${q(h)-w(h)} ${y(h)}`);P_.unshift(`${q(h)+w(h)} ${y(h)}`)}
+  b.setAttribute('d',`M${L.join('L')}L${P_.join('L')}zM${q(1)-1.5} 70V44h3V70z`);s.querySelector('.viduj').setAttribute('d',[.17,.36,.6].map(h=>`M${q(h)-w(h)} ${y(h)}H${q(h)+w(h)}`).join('')+`M${q(0)-62} 474Q${q(0)} 340 ${q(0)+62} 474`);
+  const c=s.querySelector('.sl');c.setAttribute('cx',380+x*320);c.setAttribute('cy',90+x*x*50);s.querySelector('.ses').setAttribute('d',Math.abs(x)<.05?'':`M300 474H460L${380-x*360} 500z`)};
+const kait=(s,c)=>{const g=s.querySelector('.gyv');if(!g)return;const h=(c-20)/180*330,p=c>=180;g.setAttribute('y',414-h);g.setAttribute('height',h+10);
+  s.querySelector('.grud').innerHTML=(p?`<g transform="translate(450 250)">${[[-70,-40,78],[60,-64,84],[-6,-96,70],[92,28,66],[-92,48,62],[4,70,80],[0,0,90]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFDF4" stroke="${J}" stroke-width="5"/>`).join('')}${[[-50,-20,60],[40,-44,62],[0,10,92],[60,20,52],[-60,34,50]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFDF4"/>`).join('')}<path d="M-34 66Q0 26 40 60Q30 104-4 108Q-32 100-34 66z" fill="#D9932B"/></g>`
+  :`<path d="M450 420C370 400 322 312 336 222C346 154 396 120 450 120C504 120 554 154 564 222C578 312 530 400 450 420z" fill="#E5A823" stroke="${J}" stroke-width="${6+c/18}"/><path d="M450 384C410 366 392 326 404 288C424 268 476 268 496 288C508 326 490 366 450 384z" fill="#FBEFC9"/>${vid(Math.round((c-20)/9)+5,i=>`<circle cx="${450+Math.sin(i*2.4)*(18+i*3.6)}" cy="${235+Math.cos(i*2.4)*(14+i*3.4)}" r="${c<100?6:9}" fill="${c<100?'#1F6FB5':'#fff'}"/>`)}`)
+  +`<text x="430" y="500" font-size="34" font-weight="700" text-anchor="middle" fill="${J}">${p?'luobelė plyšo, grūdas išvirto':c<100?'grūde yra vandens':'vanduo virsta garais'}</text>`};
+// Telefone pirmame ekrane telpa schema ir visas pavadinimas: ilgesnis pavadinimas sumažinamas.
+const tilpk=a=>{const t=a.querySelector('.ti');if(!t)return;const h=t.querySelector('h2'),H=$('.feed').clientHeight;
+  for(const d of [44,40,37,34,31,28,25,22]){h.style.fontSize=d+'px';if(h.scrollWidth<=h.clientWidth+1&&t.offsetHeight<=H*.33)break}a.style.setProperty('--tih',t.offsetHeight+'px')};
+const paruosk=a=>{tilpk(a);const c=a.querySelector('[data-karstis]'),s=a.querySelector('[data-saule]');if(c)kait(a,+c.value);if(s)lenk(a,s.value/100);if(a.querySelector('.zaid'))zaisk(0,a)};
+let stebi=null;
+function deti(iki){const f=$('.feed');let i=f.children.length;const nuo=i;if(iki>=sr.length)pildyk();let h='';for(const n=Math.min(iki,sr.length);i<n;i++)h+=skaidre(sr[i],i);f.insertAdjacentHTML('beforeend',h);[...f.children].slice(nuo).forEach(x=>{stebi.observe(x);paruosk(x)})}
+// Vieta: kiek kortelė buvo paslinkta, kad grįžus „atgal“ ar iš kito puslapio skaitytum nuo ten pat. Adresas visada rodo skaitomą kortelę.
+const vietos={},isimink=()=>{const f=$('.feed'),s=sr[sri],a=f?.children[sri];if(a&&P[s?.id])vietos[s.id]=f.scrollTop-a.offsetTop};
+const adresas=(id,naujas)=>{try{history[naujas?'pushState':'replaceState'](null,'','#'+id);dabar=id}catch{}};
+function matau(i){
+  sri=i;const s=sr[i];if(!s)return;if(P[s.id]&&dabar!==s.id)adresas(s.id);if(i)store.set('pazistu',true);juosta();
+  if(!vert&&P[s.id]&&!(s.r==='sp'&&s.n===undefined))pamatyk(s.id);
+  if(i+4>$('.feed').children.length)deti(i+8);
+}
+function srautas(){
+  main.innerHTML='<h1 class="vh" tabindex="-1">Įdomybių srautas</h1><div class="feed" tabindex="0" aria-label="Įdomybės, slinkite žemyn"></div><div class="kr"><button data-eik="-1" aria-label="Ankstesnė kortelė">'+zn('m-arrow-up')+'</button><button data-eik="1" aria-label="Kita kortelė">'+zn('m-arrow-down')+'</button></div>';
+  const f=$('.feed'),i=sri;stebi?.disconnect();
+  stebi=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&f.isConnected&&(e.intersectionRatio>=.5||e.intersectionRect.height>f.clientHeight*.5))matau(+e.target.dataset.i)}),{root:f,threshold:[.1,.2,.3,.4,.5,.6,.7]});
+  deti(i+6);if(f.children[i])f.scrollTo({top:f.children[i].offsetTop+(vietos[sr[i].id]||0),behavior:'instant'});pakilk();juosta();
+}
+const naujasSr=()=>{sr=[];sri=0};
+const slink=t=>$('.feed').scrollTo({top:t,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+const zingsnis=d=>{const x=$('.feed')?.children[sri+d];if(x)slink(x.offsetTop)};
+// Rodyklės: pirma parodo šios kortelės tekstą iki galo, tik tada eina prie kitos.
+const lapas=d=>{const f=$('.feed'),a=f.children[sri],h=f.clientHeight,liko=d>0?a.offsetTop+a.offsetHeight-f.scrollTop-h:f.scrollTop-a.offsetTop;if(liko>40)slink(d>0?f.scrollTop+Math.min(liko,h*.62):a.offsetTop);else zingsnis(d)};
+// Ratukas ir jutiklinė kompiuteryje: vienas judesys kortelės gale perveda prie kitos, o jo inercija naujos kortelės teksto neatveria.
+const rat={t:0,d:0,uz:0,pr:0,ga:0};
+document.addEventListener('wheel',e=>{
+  const f=e.target.closest?.('.feed');if(!f||e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!matchMedia('(min-width:900px)').matches)return;
+  const n=e.timeStamp,d=Math.abs(e.deltaY),nauj=n-rat.t>90||d>rat.d*1.6+12;rat.t=n;rat.d=d;
+  if(rat.uz){if(n-rat.uz<400||!nauj){e.preventDefault();return}rat.uz=0}
+  const a=f.children[sri];if(!a)return;const virs=f.scrollTop-a.offsetTop,apac=a.offsetTop+a.offsetHeight-f.scrollTop-f.clientHeight;
+  if(nauj){rat.pr=virs<4;rat.ga=apac<4}
+  const z=e.deltaY>0?1:-1;
+  if(z>0?apac<4:virs<4){e.preventDefault();const x=f.children[sri+z];if((z>0?rat.ga:rat.pr)&&x){rat.uz=n;slink(z>0?x.offsetTop:x.offsetTop+x.offsetHeight-f.clientHeight)}}
+},{passive:false});
+// Kiek kompiuteryje jau pakilęs kortelės tekstas.
+const pakilk=()=>{const f=$('.feed');if(!f)return;for(let i=Math.max(0,sri-1);i<sri+3;i++){const a=f.children[i];if(a)a.style.setProperty('--pr',Math.min(1,Math.max(0,(f.scrollTop-a.offsetTop)/f.clientHeight/.24-.08)).toFixed(3))}};
+const perpiesk=(i,fok)=>{const a=$('.feed')?.children[i];if(!a)return;const t=document.createElement('template');t.innerHTML=skaidre(sr[i],i);const n=t.content.firstElementChild;stebi.unobserve(a);a.replaceWith(n);stebi.observe(n);paruosk(n);if(fok)n.querySelector(fok)?.focus({preventScroll:true})};
+// Įterpia kortelę tuoj po dabartinės ir prie jos nuslenka.
+const iterpk=id=>{const k=P[id],s={id,r:klaus(k)?'sp':'fa',o:k.ats?mais(k.ats.v.map((_,i)=>i)):0};
+  if(!sr.length)sr=[s],sri=0;else if(sr[sri].id!==id){sr=[...sr.slice(0,sri+1),s,...sr.slice(sri+1).filter(x=>x.id!==id)];sri++}
+  return sri};
+const kelk=id=>{const nuo=sri;isimink();if(P[sr[nuo].id])adresas(sr[nuo].id);delete vietos[id];iterpk(id);adresas(id,1);const f=$('.feed');stebi.disconnect();while(f.children.length>nuo+1)f.lastElementChild.remove();sri=nuo;[...f.children].forEach(x=>stebi.observe(x));deti(nuo+6);zingsnis(1)};
+
+// Vertinimo juosta po kortele.
+function juosta(){
+  let e=$('#vj');if(!vert||!document.body.classList.contains('sr')){if(e)e.hidden=true;return}
+  if(!e){e=document.createElement('div');e.id='vj';document.body.append(e)}
+  const v=tinka().filter(temoje),k=P[sr[sri]?.id],m=k&&V[k.id],s=k&&iverta(k),nes=Object.values(V).filter(x=>x.n).length;e.hidden=false;
+  e.innerHTML=`<a href="#vertinimas" aria-label="Vertinimo santrauka"><b>${v.filter(iverta).length} iš ${v.length}</b><small>${nepav&&nes?'neišsiųsta: '+nes:m&&!s?'ši pataisyta':'įvertinta'}</small></a>`+(k?`<button class="ne" data-vne aria-pressed="${!!s&&m.v==='ne'}">Netinka</button><button class="ta" data-vta aria-pressed="${!!s&&m.v==='taip'}">Tinka</button>`:'');
+}
+async function siusk(){
+  if(siunc||!db||!gali)return;siunc=true;nepav=false;
+  try{for(let id;id=Object.keys(V).find(i=>V[i].n);){const x=V[id],{n,...d}=x;await db.doc('vertinimai/'+id).set(d);if(V[id]===x)V[id]=d;store.set('vertinimai',V)}}catch{nepav=true}
+  siunc=false;juosta();
+}
+addEventListener('online',siusk);document.addEventListener('visibilitychange',()=>{if(!document.hidden)siusk()});
+const ivertink=(k,v,p=[],t='')=>{V[k.id]={v,p,k:t,h:zyma(k),nr:k.nr,l:new Date().toISOString(),n:1};store.set('vertinimai',V);siusk();juosta();sauk=true;setTimeout(()=>{sauk=false;zingsnis(1)},260)};
+function kodel(k){
+  let d=$('#vd');if(!d){d=document.createElement('dialog');d.id='vd';d.setAttribute('aria-label','Kas netinka');document.body.append(d)}
+  const m=V[k.id]?.v==='ne'?V[k.id]:{p:[],k:''};d.dataset.id=k.id;
+  d.innerHTML=`<div class="pas"><div class="virs"><h2>Kas netinka?</h2><button class="b p" data-vuz>Atšaukti</button></div><p>${esc(Did(k.antraste))}</p><div class="pr" role="group" aria-label="Priežastys">${PRIEZ.map(p=>`<button data-prz aria-pressed="${m.p.includes(p)}">${p}</button>`).join('')}</div><label>Komentaras<textarea id="vk" rows="3" maxlength="2000" placeholder="Nebūtina">${esc(m.k)}</textarea></label><button class="b" data-vis>Išsaugoti ir toliau</button></div>`;
+  d.showModal();d.querySelector('[data-prz]').focus();
+}
+function vertinimas(){
+  if(!gali){main.innerHTML=antr('Vertinimas',ilga?'Šis puslapis skirtas tik „Pasirodo“ savininkei. Prisijunk prie savo Claude paskyros.':'Tikrinama, ar tai tu…');return}
+  const r=K.filter(k=>V[k.id]),ne=r.filter(k=>V[k.id].v==='ne'),liko=ne.filter(iverta),pat=r.filter(k=>!iverta(k)),juod=$('#vp')?.value||'';
+  main.innerHTML=antr('Vertinimas','Šį puslapį matai tik tu. Įvertinimus gali perskaityti Claude ir pagal juos taisyti korteles.')+`<div class="in vert"><div class="row"><button class="b" data-vpr>${vert?'Tęsti vertinimą':'Pradėti vertinti'}</button>${vert?'<button class="b p" data-vst>Išjungti vertinimą</button>':''}</div>
+  <p class="sk"><b>${K.filter(iverta).length} iš ${K.length}</b> įvertinta. Tinka: ${r.filter(k=>V[k.id].v==='taip'&&iverta(k)).length}, netinka: ${liko.length}${pat.length?`, pataisyta ir laukia iš naujo: ${pat.length}`:''}.</p>
+  <h2 class="sek">Pastaba apie visą programėlę</h2><form id="vf"><textarea id="vp" rows="3" maxlength="4000" required aria-label="Pastaba apie visą programėlę" placeholder="Kas neveikia, trukdo ar negražu?">${esc(juod)}</textarea><button class="b">Išsaugoti pastabą</button><div id="vm" role="status"></div></form><ul class="queue">${(pastabos||[]).slice().reverse().map(x=>`<li>${esc(x.k)}</li>`).join('')}</ul>
+  <h2 class="sek">Netinka: ${liko.length}</h2>${liko.length?`<ul class="queue">${liko.map(k=>`<li><button data-vei="${k.id}"><b>${esc(Did(k.antraste))}</b></button><p>${esc([...V[k.id].p,V[k.id].k].filter(Boolean).join('. ')||'Be priežasties')}</p></li>`).join('')}</ul>`:'<p>Kol kas nieko.</p>'}</div>`;
+}
+const mygt=()=>{const b=$('#kas');b.hidden=document.body.classList.contains('sr')===tel();$('#srl').textContent=tel()&&tema||'Srautas';b.innerHTML=`${zn('m-tune-variant')}<span>${!tel()||tema||spelioti||lyg==='d'?'':'Ką rodyti: '}${esc(tema||'Viskas')}${spelioti?', spėju':''}${lyg==='d'?', su vaiku':''}</span>`};
+const temuSar=()=>Object.entries(TEMOS).filter(([t])=>tinka().some(k=>k.temos.includes(t)));
+const temosM=(t,z,a)=>`<button class="te" ${a}>${zn(z)}${esc(t||'Viskas')}</button>`;
+function rinkis(){
+  $('#pas').innerHTML=`<div class="pas"><div class="virs"><h2>Ką rodyti?</h2><button class="b" data-uzdaryk>Rodyti</button></div>
+  <div class="du"${vert?' hidden':''}><div><div class="jung" role="group" aria-label="Kaip skaityti"><button data-kaip="0" aria-pressed="${!spelioti}">Skaityti</button><button data-kaip="1" aria-pressed="${spelioti}">Spėti</button></div><small>${spelioti?'Kai kurios kortelės pirma ko nors paklaus.':'Jokių klausimų, tik faktai.'}</small></div>
+  <div><div class="jung" role="group" aria-label="Kam">${Object.keys(LYG).map(l=>`<button data-lyg="${l}" aria-pressed="${l===lyg}">${LYG[l]}</button>`).join('')}</div><small>${lyg==='d'?'Trumpi tekstai ir veiklos dviese.':'Tekstai suaugusiems.'}</small></div></div>
+  <div class="tm" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>temosM(t,z,`data-tema="${esc(t)}" aria-pressed="${t===tema}"`)).join('')}</div></div>`;
+}
+const persijunk=()=>{naujasSr();if(tema&&!tinka().some(temoje))tema='';if(document.body.classList.contains('sr'))srautas();else if(dabar==='temos')rez();mygt();const f=document.activeElement?.dataset,s=f&&Object.entries(f)[0];rinkis();if(s)$(`#pas [data-${s[0]}="${CSS.escape(s[1])}"]`)?.focus()};
+
+function temos(){
+  main.innerHTML=antr('Paieška',`Ieškok tarp ${K.length} faktų arba pasirink temą.`)+`<div class="in" style="padding-top:20px"><input id="ieska" type="search" placeholder="Pavyzdžiui: katė, Vilnius, medus" aria-label="Ieškoti kortelių" value="${esc(ieska)}"><div id="rez" aria-live="polite"></div></div>`;
+  rez();
+}
+const zod=o=>typeof o==='string'?o:Object.values(o).map(zod).join(' ');
+const be=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const zodz=s=>be(s).split(/[^a-z0-9]+/);
+// Svarba: pavadinimas > antraštė > tema > pagrindinis tekstas > visa kita. Lyginama nuo žodžio pradžios, be galūnės.
+function ieskok(q){
+  const Z=be(q).split(/[^a-z0-9]+/).filter(Boolean).map(w=>w.length>3?w.replace(/(iai|ius|ios|iu|as|is|ys|us|es|os|ai|e|a|o|i|u)$/,''):w).map(w=>w||q);
+  return tinka().map(k=>{
+    k.ind??=[[12,zodz(k.trumpai)],[8,zodz(k.antraste)],[6,zodz(k.temos.join(' '))],[4,zodz(k.spek||'')],[2,zodz(k.tekstai.v.t.split('\n')[0])],[1,zodz(zod(k.tekstai)+' '+zod(k.faktai)+' '+zod(k.skaicius||''))]];
+    let s=0;for(const z of Z){const t=k.ind.filter(([,w])=>w.some(x=>x.startsWith(z)&&x.length<=z.length+(z.length<4?3:6))).reduce((a,[n])=>a+n,0);if(!t)return[0,k];s+=t}return[s,k];
+  }).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+function rez(){
+  const q=ieska.trim(),r=q?ieskok(q):tinka();
+  $('#rez').innerHTML=(q?'<div style="height:26px"></div>':`<h2 class="sek">Temos</h2><div class="tm">${(tema?[['','m-shuffle-variant']]:[]).concat(temuSar()).map(([t,z])=>temosM(t,z,`data-tsr="${esc(t)}"${tema&&t===tema?' aria-pressed="true"':''}`)).join('')}</div><h2 class="sek">Visos kortelės</h2>`)
+  +(r.length?`<div class="grid">${r.slice(0,kiek).map(k=>card(k)).join('')}</div>${r.length>kiek?`<div class="row" style="margin-top:28px"><button class="b" data-daugiau>Rodyti dar ${Math.min(24,r.length-kiek)}</button></div>`:''}`:`<div class="empty"><h2>Tokios kortelės dar nėra</h2><p>Gali pasiūlyti temą, ji atsidurs tikrinimo eilėje.</p><a class="b" href="#tikriname">Pasiūlyti temą</a></div>`);
+}
+function manoV(){
+  const r=K.filter(k=>mano.has(k.id)).reverse();
+  main.innerHTML=antr('Kolekcija','Kortelės, kurias pasilikai. Jos saugomos tik šioje naršyklėje.')+`<div class="in" style="padding-top:30px">${r.length?`<div class="grid">${r.map(k=>card(k)).join('')}</div>`:'<div class="empty"><h2>Dar nieko nepasilikai</h2><p>Sraute paspausk „Išsaugoti“, ir kortelė atsidurs čia.</p><a class="b" href="#srautas">Į srautą</a></div>'}<p class="tt" style="padding:44px 0"><a href="#tikriname">Kaip tikriname faktus</a></p>${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<p class="tt" style="padding-bottom:44px"><b>Nori kaip programėlės?</b> iPhone: Safari naršyklėje „Dalintis“, tada „Į pradžios ekraną“. Android: naršyklės meniu, tada „Įdiegti programą“.</p>`}</div>`;
+}
+const VAIS={arbuzas:['g-watermelon','#D6352B'],braske:['g-strawberry','#D6352B'],pomidoras:['g-tomato','#D6352B'],vysnia:['g-peach','#C2461A'],moliugas:['g-pumpkin','#C2461A'],aviete:['g-raspberry','#B0204F'],obuolys:['g-shiny-apple','#2E8B57'],bananas:['g-banana','#FFFDF4'],
+  agurkas:'<g transform="rotate(-40 12 12)"><rect x="1" y="7" width="22" height="10" rx="5" fill="#2E8B57"/><path d="M5 10h4M11 9.500h4M8 14h4M15 13.500h3" stroke="#DDE9D3" stroke-width="1" stroke-linecap="round"/></g>',melyne:'<g fill="#1F6FB5"><circle cx="8" cy="9" r="6"/><circle cx="17" cy="12" r="5.500"/><circle cx="9" cy="18" r="5"/></g><g fill="#16324F"><circle cx="8" cy="7" r="2"/><circle cx="17" cy="10" r="1.900"/><circle cx="9" cy="16.500" r="1.700"/></g>'};
+const vais=id=>{const v=VAIS[id];return typeof v==='string'?`<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`:zn(...v)};
+function zaisk(fok,sak){
+  const e=sak?sak.querySelector('.zaid'):$('.feed')?.children[sri]?.querySelector('.zaid')||$('.zaid');if(!e)return;const zk=K.find(k=>k.zaidimas).id;if(zaid?.id!==zk)zaid={id:zk,n:0,at:null};const g=P[zaid.id].zaidimas,D=g.dalykai,x=D[zaid.n],at=zaid.at!==null;
+  const kruv=D.slice(0,zaid.n+(at?1:0)),kr=(v,p)=>`<div><b>${esc(p)}</b><div>${kruv.filter(q=>q[2]===v).map(q=>vais(q[0])).join('')}</div></div>`;
+  e.innerHTML=`<h2>${esc(g.pavadinimas)}</h2>`+(x?`<div class="kas_">${vais(x[0])}<h3>${esc(x[1])}</h3></div><div role="status">${at?`<p>${esc(x[3])}</p>`:''}</div>${at?`<div class="row"><button class="b" data-kitas>${zaid.n+1<D.length?'Kitas':'Baigti'}</button></div>`:`<p>${esc(g.klausimas)}</p><div class="row"><button class="b" data-sp="1">${esc(g.taip)}</button><button class="b" data-sp="0">${esc(g.ne)}</button></div>`}`:`<p>Visi vaisiai savo krūvelėse. Kuris nustebino labiausiai?</p><div class="row"><button class="b" data-dar>Žaisti dar kartą</button></div>`)+(kruv.length?`<div class="kruv">${kr(1,g.taip)}${kr(0,g.ne)}</div>`:'');
+  if(fok)e.querySelector('.row button')?.focus({preventScroll:true});
+}
+function tikriname(){
+  main.innerHTML=antr('Kaip tikriname','Įdomu nebūtinai yra tiesa. Ko patvirtinti nepavyksta, to čia nėra.')+`<div class="in" style="padding-top:26px"><div class="steps"><div style="${fon('#E5A823')}">${zn('m-check-decagram')}<h2>Tikrinamas kiekvienas teiginys</h2><p>Ne tik antraštė: kiekvienas skaičius, data ir vardas kortelėje turi turėti šaltinį.</p></div><div style="${fon('#CFE2EE')}">${zn('m-file-search')}<h2>Atverčiamas pats puslapis</h2><p>Randama vieta, kuri pagrindžia teiginį. Paieškos rezultato neužtenka. Du portalai, perrašę tą patį pranešimą, yra vienas šaltinis.</p></div><div style="${fon('#16324F')}">${zn('m-scale-balance')}<h2>Bandoma paneigti</h2><p>Ieškoma išlygų, naujesnių tyrimų ir mitų. Jei šaltiniai skiriasi, kortelė tai pasako.</p></div></div>
+  <div class="two"><section><h2>Kuo pasitikime</h2><div class="kinds"><div><b>Faktui pagrįsti</b>Mokslo įstaigos, universitetai, muziejai, enciklopedijos, žodynai ir viešosios institucijos savo srityje.</div><div><b>Antram patvirtinimui</b>Redakcijos, kurios nurodo autorius ir kalbina mokslininkus.</div><div><b>Tik idėjoms rasti</b>Vikipedija ir tinklaraščiai.</div><div><b>Niekada</b>Anoniminiai, reklaminiai ar automatiškai prirašyti puslapiai.</div></div>
+  <p style="margin-top:24px">Tekstus parengė ir šaltinius tikrino Claude. Klaidų vis tiek gali pasitaikyti, todėl prie kiekvienos kortelės yra nuorodos.</p>
+  <p style="margin-top:14px">Schemos sudėtos iš ženklų: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (Lorc, Delapouite ir kiti autoriai, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, spalvos pakeistos), <a href="https://pictogrammers.com" target="_blank" rel="noopener">Material Design Icons</a> (Apache 2.0) ir <a href="https://healthicons.org" target="_blank" rel="noopener">Health Icons</a> (MIT).</p></section>
+  <section><h2>Pasiūlyk temą arba pranešk klaidą</h2><p>Parašyk klausimą, girdėtą istoriją arba kas kortelėje negerai. Pranešimą matys visi, o jam parašyti reikia nemokamos GitHub paskyros.</p><p style="margin-top:18px"><a class="b" target="_blank" rel="noopener" href="${KLAIDOS}">Parašyti</a></p></section></div>${gali?'<p style="padding-bottom:60px"><a class="b" href="#vertinimas">Vertinti korteles</a></p>':''}</div>`;
+  rodykEile();
+}
+function rodykEile(){const e=$('#eile');if(!e||!eile?.length)return;e.innerHTML=`<h2 style="margin-top:30px">Eilėje: ${eile.length}</h2><ul class="queue">${eile.slice(0,20).map(x=>`<li>${esc(x.tema)}</li>`).join('')}</ul>`}
+
+const PUSL={srautas,temos,mano:manoV,tikriname};
+function eik(){
+  const h=decodeURIComponent(location.hash.slice(1))||'srautas';const pirmas=!dabar;
+  const k=P[h];isimink();if(k&&dabar!==h){const j=sr.findIndex(x=>x.id===h);if(j<0)iterpk(h);else sri=j}
+  if(dabar&&dabar!==h)scroll[dabar]=scrollY;
+  const p=PUSL[h]?h:'srautas';
+  document.body.classList.toggle('sr',p==='srautas');
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.title=k?`${klaus(k)?k.trumpai:Did(k.antraste)} | Pasirodo`:p==='srautas'?'Pasirodo':`${{temos:'Paieška',mano:'Kolekcija',tikriname:'Kaip tikriname',vertinimas:'Vertinimas'}[p]} | Pasirodo`;
+  PUSL[p]();mygt();juosta();
+  if(dabar!==h){scrollTo(0,scroll[h]||0);if(!pirmas||p==='srautas')$(p==='srautas'?'.feed':'h1')?.focus({preventScroll:true})}
+  dabar=h;
+}
+addEventListener('hashchange',eik);
+mq.addEventListener('change',()=>{if($('.feed'))srautas();mygt()});
+let pl=innerWidth+'x'+innerHeight;const vel=()=>document.querySelectorAll('.feed .sl').forEach(tilpk);addEventListener('resize',()=>{const n=innerWidth+'x'+innerHeight;if(n!==pl){pl=n;vel()}});document.fonts?.ready.then(vel);
+document.addEventListener('click',async ev=>{
+  if(ev.target.id==='pas'||ev.target.id==='vd'){ev.target.close();return}
+  const b=ev.target.closest('button,a[data-klaida]');if(!b)return;const d=b.dataset;
+  if(b.id==='kas'){rinkis();$('#pas').showModal()}
+  else if('uzdaryk'in d){$('#pas').close();if(!document.body.classList.contains('sr'))location.hash='srautas'}
+  else if(d.kaip!==undefined){spelioti=d.kaip==='1';store.set('spelioti',spelioti);persijunk()}
+  else if(d.lyg){lyg=d.lyg;store.set('lygis',lyg);if($('#pas').open)persijunk();else{naujasSr();eik();$(`main [data-lyg="${lyg}"]`)?.focus()}}
+  else if(d.tema!==undefined){tema=d.tema;persijunk();$('#pas').close();location.hash='srautas'}
+  else if(d.klaida)klaida=`Klaida kortelėje „${P[d.klaida].trumpai}“ (${d.klaida}): `;
+  else if(d.tsr!==undefined){tema=d.tsr;naujasSr();location.hash='srautas'}
+  else if(d.spek!==undefined){const i=+d.spek;sr[i].n=+d.n;pamatyk(sr[i].id);perpiesk(i,'h2')}
+  else if(d.kelk)kelk(d.kelk);
+  else if(d.eik)lapas(+d.eik);
+  else if(d.mano){const y=!mano.has(d.mano);mano[y?'add':'delete'](d.mano);store.set('mano',[...mano]);document.querySelectorAll(`[data-mano="${CSS.escape(d.mano)}"]`).forEach(b=>{b.setAttribute('aria-pressed',y);b.textContent=y?'Išsaugota':'Išsaugoti'})}
+  else if('vta'in d||'vne'in d){const k=P[sr[sri]?.id];if(!k||sauk)return;'vta'in d?ivertink(k,'taip'):kodel(k)}
+  else if('prz'in d)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+  else if('vuz'in d)$('#vd').close();
+  else if('vis'in d){const v=$('#vd'),k=P[v.dataset.id];v.close();ivertink(k,'ne',[...v.querySelectorAll('[data-prz][aria-pressed=true]')].map(x=>x.textContent),$('#vk').value.trim())}
+  else if('vpr'in d||'vst'in d||d.vei){const n=!('vst'in d);if(n!==vert||d.vei){vert=n;store.set('vert',vert);rezimas();tema='';naujasSr();if(d.vei)iterpk(d.vei)}location.hash='srautas'}
+  else if(d.dalis){const k=P[d.dalis],u=NUORODA+'#'+k.id;if(navigator.share){navigator.share({title:'Pasirodo',text:Did(k.antraste),url:u}).catch(()=>{});return}try{await navigator.clipboard.writeText(`Pasirodo, ${k.antraste}.\n${NUORODA}#${k.id}`);pranesk('Faktas ir nuoroda nukopijuoti')}catch{pranesk('Nukopijuoti nepavyko')}}
+  else if('nustebink'in d){const v=tinka().filter(k=>k.id!==sr[sri]?.id),n=v.filter(k=>!matyta.has(k.id)),id=(n.length?n:v)[Math.floor(Math.random()*(n.length||v.length))].id;if($('.feed'))kelk(id);else{iterpk(id);location.hash='srautas'}}
+  else if('daugiau'in d){kiek+=24;rez()}
+  else if(d.sp!==undefined){zaid.at=+d.sp;zaisk(1)}
+  else if('kitas'in d){zaid.n++;zaid.at=null;zaisk(1)}
+  else if('dar'in d){zaid={id:zaid.id,n:0,at:null};zaisk(1)}
+});
+// Iš kolekcijos ar paieškos atverta kortelė rodoma nuo pradžios.
+document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a)delete vietos[a.hash.slice(1)]},true);
+document.addEventListener('scroll',e=>{if(e.target.classList?.contains('feed')&&!tel())pakilk()},true);
+document.addEventListener('input',e=>{const t=e.target;if('karstis'in t.dataset)kait(t.closest('.sl'),+t.value);if('saule'in t.dataset)lenk(t.closest('.sl'),t.value/100);if(e.target.id==='ieska'){ieska=e.target.value;kiek=24;rez()}});
+document.addEventListener('submit',async ev=>{
+  if(ev.target.id==='vf'){ev.preventDefault();const t=$('#vp').value.trim(),b=ev.target.querySelector('button');if(!t)return;
+    if(!db||!pastabos){$('#vm').textContent='Duomenų bazė dar nepasiekiama. Pabandyk po kelių sekundžių.';return}
+    b.disabled=true;$('#vm').textContent='Įrašoma…';try{const s=[...pastabos,{k:t,l:new Date().toISOString()}].slice(-300);await db.doc('vertinimai/programele').set({sarasas:s});pastabos=s;$('#vp').value='';vertinimas();$('#vm').textContent='Pastaba išsaugota.'}catch{b.disabled=false;$('#vm').textContent='Įrašyti nepavyko. Pabandyk dar kartą.'}return}
+  if(ev.target.id!=='forma')return;ev.preventDefault();const i=$('#f-tema'),m=$('#msg'),b=ev.target.querySelector('button'),v=i.value.trim();if(!v)return;
+  if(!db||!as_){m.textContent='Eilė šiuo metu nepasiekiama. Prisijunk prie Claude ir pabandyk dar kartą.';return}
+  b.disabled=true;m.textContent='Įrašoma…';
+  try{const ref=db.doc('temos/'+as_),yra=(await ref.get()).data()?.sarasas||[];await ref.set({sarasas:[...yra,{tema:v,lygis:$('#f-lyg').value,busena:'laukia',sukurta:new Date().toISOString()}].slice(-100)});i.value='';m.textContent='Tema eilėje. Ačiū!'}
+  catch{m.textContent='Įrašyti nepavyko: siūlyti gali tik prisijungę žmonės, kuriems „Pasirodo“ leidžia rašyti.'}
+  b.disabled=false;
+});
+window.claude?.hot?.snapshot?.(()=>({tema,ieska,sr:sr.slice(0,sri+8),sri,f:$('#f-tema')?.value||''}));
+const pradek=async d=>{
+  try{const[a,b,z,g]=await Promise.all(['korteles.json','saltiniai.json','schemos.json','zenklai.svg'].map(f=>fetch(f).then(r=>{if(!r.ok)throw 0;return f.endsWith('svg')?r.text():r.json()})));Z=z;$('#zenklai').innerHTML=g;
+    K=a;K.forEach((k,i)=>k.nr??=i+1);P=Object.fromEntries(K.map(k=>[k.id,k]));S=Object.fromEntries(b.map(x=>[x.id,x]));
+    rezimas();tema=d?.tema||'';ieska=d?.ieska||'';sr=(d?.sr||[]).filter(s=>P[s.id]?.tekstai[lyg]&&(s.r!=='sp'||P[s.id].ats&&s.o));sri=Math.min(d?.sri||0,Math.max(0,sr.length-1));eik();if(d?.f&&$('#f-tema'))$('#f-tema').value=d.f;
+  }catch(e){console.error(e);main.innerHTML='<div class="empty in"><h2>Kortelių įkelti nepavyko</h2><p>Atnaujink puslapį ir pabandyk dar kartą.</p></div>'}
+  // Pasiūlymas įrašomas į savo dokumentą temos/<id>. Visą eilę mato tik savininkas ir redaktoriai, kiti tik savo įrašus.
+  try{const[d_,u]=await Promise.all(['db','user'].map(n=>window.claude?.use?.(n)));as_=await u?.id?.()||null;db=d_||null;
+    const g=u?!!await u.canEdit?.():gali;ilga=1;if(g!==gali){gali=g;store.set('gali',g);if(!g&&vert){vert=false;rezimas();naujasSr()}if(!g||dabar==='vertinimas'||dabar==='tikriname'){const f=$('#f-tema')?.value;eik();if(f&&$('#f-tema'))$('#f-tema').value=f}}else if(dabar==='vertinimas')vertinimas();
+    if(db&&gali)db.collection('vertinimai').limit(1000).onSnapshot(s=>{
+      if(s.metadata.fromCache)return;const yra={};s.docs.forEach(x=>{const y=x.data();if(x.id==='programele')pastabos=[...y.sarasas||[]];else yra[x.id]=y});pastabos??=[];
+      for(const i in V)if(V[i].n&&!(yra[i]&&yra[i].l>V[i].l))yra[i]=V[i];
+      V=yra;store.set('vertinimai',V);juosta();if(dabar==='vertinimas'&&document.activeElement?.id!=='vp')vertinimas();siusk()},()=>{nepav=true;juosta()});
+    const rik=s=>{eile=s.map(x=>x.data()).filter(Boolean).flatMap(x=>x.sarasas||[x]).filter(x=>x.busena==='laukia').sort((a,b)=>String(b.sukurta).localeCompare(String(a.sukurta)));rodykEile()};
+    if(db){if(await u?.canEdit?.())db.collection('temos').onSnapshot(s=>rik(s.docs),()=>{});else if(as_)db.doc('temos/'+as_).onSnapshot(s=>rik([s]),()=>{})}}catch{}
+};
+window.claude?.hot?.ready?window.claude.hot.ready(pradek):pradek(window.claude?.hot?.data);
+}
