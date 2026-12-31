@@ -78,6 +78,7 @@ function dalys(k){
 // Jei schemos fonas padalytas į dvi spalvas, lankas padalijamas taip pat.
 const lankoF=(k,i)=>{const B=k?[...sch(k).s.matchAll(/<rect x="(-?[\d.]+)" y="-900" width="([\d.]+)"[^>]*fill="(#\w+)"/g)].filter(m=>m[2]>100):[];if(!B.length)return['','var(--f)'];
   const d=B.at(-1),x=(50+(d[1]-300)*.157).toFixed(1),a=B.length>1?B[0][3]:sch(k).f;return[`<linearGradient id="lk${i}" gradientUnits="userSpaceOnUse" x1="0" x2="400"><stop offset="${x}%" stop-color="${a}"/><stop offset="${x}%" stop-color="${d[3]}"/></linearGradient>`,`url(#lk${i})`]};
+const dviSp=k=>{const m=lankoF(k,0)[0].match(/offset="([\d.]+%)" stop-color="(#\w+)".*stop-color="(#\w+)"/);return m?` style="--fb:linear-gradient(90deg,${m[2]} ${m[1]},${m[3]} ${m[1]})"`:''};
 // Telefone tarp faktų visada tas pats skiriklis: kito fakto spalva kyla lanku, kaip planetos horizontas.
 const lankas=i=>{if(!i||!tel())return'';const p=P[sr[i-1]?.id],s=sr[i],[g,c]=lankoF(s.r==='sp'&&s.n===undefined?null:P[s.id],i);return`<svg class="lk" viewBox="0 0 400 56" aria-hidden="true">${g}<path d="M-20 70V50Q200 -6 420 50V70z" fill="${c}" stroke="${p?rasalas(sch(p).f):'#23201e'}" stroke-width="3"/></svg>`};
 // Susijęs faktas rodomas savo spalva; jei ji per panaši į foną ar kaimyną, parenkama ryškesnė.
@@ -92,7 +93,7 @@ function skaidre(s,i){
   const k=P[s.id],z=sch(k),st=fon(z.f);
   if(s.r==='sp'&&s.n===undefined)return`<article class="sl kl" data-i="${i}" style="${st}">${lankas(i)}<div class="er"><div class="kls"><h2 tabindex="-1"${k.spek.length>62?` class="${k.spek.length>90?'ilg2':'ilg'}"`:''}>${esc(k.spek)}</h2>${ats(k,s.o,i)}</div></div></article>`;
   const d=dalys(k),m=`<div class="row">${saug(k)}</div>`;
-  if(tel())return`<article class="sl tl" data-i="${i}" style="${st}">${lankas(i)}<figure class="vz">${z.s}${slin(k)}</figure><div class="ti">${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2></div><div class="is">${d.esme}${d.toliau}${d.vt}${m}${d.salt}${susije(k,i)}</div></article>`;
+  if(tel())return`<article class="sl tl" data-i="${i}" style="${st}">${lankas(i)}<figure class="vz"${dviSp(k)}>${z.s}${slin(k)}</figure><div class="ti">${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2></div><div class="is">${d.esme}${d.toliau}${d.vt}${m}${d.salt}${susije(k,i)}</div></article>`;
   return`<article class="sl" data-i="${i}" style="${st}"><div class="er"><div class="p1"><figure class="vz">${z.s}${slin(k)}</figure><div class="tx">${i||vert||store.get('pazistu')?'':'<div class="pz"><b>Įdomūs patikrinti faktai</b><span>Skrolink žemyn: pirma istorija, tada kitas faktas.</span></div>'}${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2><span class="zem" aria-hidden="true">${zn('m-arrow-down')}</span>${d.esme}${m}</div></div><div class="p2"><div class="tol">${d.toliau}${d.vt}${d.salt}${susije(k,i)}${m}</div></div></div></article>`;
 }
 // Dvi kortelės, kurių schemą galima pajudinti.
@@ -105,7 +106,7 @@ const kait=(s,c)=>{const g=s.querySelector('.gyv');if(!g)return;const h=(c-20)/1
   :`<path d="M450 420C370 400 322 312 336 222C346 154 396 120 450 120C504 120 554 154 564 222C578 312 530 400 450 420z" fill="#E5A823" stroke="${J}" stroke-width="${6+c/18}"/><path d="M450 384C410 366 392 326 404 288C424 268 476 268 496 288C508 326 490 366 450 384z" fill="#FBEFC9"/>${vid(Math.round((c-20)/9)+5,i=>`<circle cx="${450+Math.sin(i*2.4)*(18+i*3.6)}" cy="${235+Math.cos(i*2.4)*(14+i*3.4)}" r="${c<100?6:9}" fill="${c<100?'#1F6FB5':'#fff'}"/>`)}`)
   +`<text x="430" y="500" font-size="34" font-weight="700" text-anchor="middle" fill="${J}">${p?'luobelė plyšo, grūdas išvirto':c<100?'grūde yra vandens':'vanduo virsta garais'}</text>`};
 // Telefone pirmame ekrane telpa schema ir visas pavadinimas: ilgesnis pavadinimas sumažinamas.
-const tilpk=a=>{const t=a.querySelector('.ti');if(!t)return;const h=t.querySelector('h2'),H=$('.feed').clientHeight;
+const tilpk=a=>{const t=a.querySelector('.ti');if(!t)return;const h=t.querySelector('h2'),H=$('.feed').clientHeight-$('header').offsetHeight;
   for(const d of [44,40,37,34,31,28,25,22]){h.style.fontSize=d+'px';if(h.scrollWidth<=h.clientWidth+1&&h.offsetHeight<=H*.33-46)break}a.style.setProperty('--tih',t.offsetHeight+'px')};
 const paruosk=a=>{tilpk(a);const c=a.querySelector('[data-karstis]'),s=a.querySelector('[data-saule]');if(c)kait(a,+c.value);if(s)lenk(a,s.value/100);if(a.querySelector('.zaid'))zaisk(0,a)};
 let stebi=null;
@@ -166,16 +167,17 @@ function nustatymai(){
   <ul class="queue">${L.map(({k,a,p,t})=>`<li><h3>${esc(Did(k.antraste))}</h3>${p.length?`<p>${esc(p.join(', '))}</p>`:''}${t?`<p>${esc(t)}</p>`:''}<div class="ve"><button class="ln" data-klaida="${k.id}">${a?'Keisti':'Papildyti'}</button>${a?`<button class="ln" data-ptr="${k.id}">Ištrinti</button>`:''}</div></li>`).join('')}</ul>`:'<p>Kol kas tuščia. Radus klaidą, po fakto istorija paspausk „Radau klaidą“, ir pastaba atsiras čia.</p>'}
   ${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<h2 class="sek">Įsidiegti kaip programėlę</h2><p>iPhone: Safari naršyklėje „Dalintis“, tada „Į pradžios ekraną“. Android: naršyklės meniu, tada „Įdiegti programą“.</p>`}<h2 class="sek">Apie „Pasirodo“</h2><p><a href="#tikriname">Kaip tikriname faktus</a></p>${gali?'<p><a href="#vertinimas">Vertinti korteles iš eilės</a></p>':''}</div>`;
 }
-// Telefone juosta už laikrodžio ir baterijos perima viršuje esančio fakto spalvą. iPhone ją ima iš theme-color, viršutinės juostos arba puslapio fono.
+// Telefone juostos spalva slenka kartu su faktu (stilius.css, .sl::before). Čia tik užrašas, štampas ir fonas už laikrodžio: jie pasikeičia tada, kai pro juos praeina lankas.
 let virsB='';
+const STAMP={'#16324F':'#FF7A6C','#23201E':'#FF6A5C'};
 const virsus=()=>{
-  const f=$('.feed'),e=document.documentElement;let v='',c='#ffffff';
+  const f=$('.feed'),e=document.documentElement;let c='',t='',u='';
   if(f&&tel()&&document.body.classList.contains('sr')){
-    const y=f.scrollTop+f.clientWidth*.07;let a=null;for(let i=Math.max(0,sri-3);i<f.children.length&&f.children[i].offsetTop<=y;i++)a=f.children[i];
-    if(a?.dataset.i){c=v=a.style.getPropertyValue('--f').trim();const s=sr[+a.dataset.i],z=a.querySelector('.vz');
-      if(z&&s&&P[s.id]&&f.scrollTop<a.offsetTop+z.offsetHeight){const m=lankoF(P[s.id],0)[0].match(/offset="([\d.]+%)" stop-color="(#\w+)".*stop-color="(#\w+)"/);if(m)v=`linear-gradient(90deg,${m[2]} ${m[1]},${m[3]} ${m[1]})`}}
+    const w=f.clientWidth*.06,kas=y=>{let a=null;for(let i=Math.max(0,sri-3);i<f.children.length&&f.children[i].offsetTop<=y;i++)a=f.children[i];const z=a?.querySelector('.vz[style]'),m=z&&y-w<a.offsetTop+z.offsetHeight&&z.style.getPropertyValue('--fb').match(/#\w+/g),v=a?.style.getPropertyValue('--f').trim()||'';return[v,m?m[0]:v,m?m[1]:v]};
+    c=kas(f.scrollTop+w)[0];[,t,u]=kas(f.scrollTop+$('header').offsetHeight-26+w);
   }
-  if(v+c===virsB)return;virsB=v+c;v?e.style.setProperty('--virs',v):e.style.removeProperty('--virs');v?e.style.setProperty('--virsf',c):e.style.removeProperty('--virsf');e.style.setProperty('--virst',v?rasalas(c):'#23201e');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);
+  if(c+t+u===virsB)return;virsB=c+t+u;const r=t&&rasalas(t),d=(n,v)=>v?e.style.setProperty(n,v):e.style.removeProperty(n);
+  d('--virsf',c);d('--virst',r);d('--stampas',u&&rasalas(u)==='#fff'?STAMP[u.toUpperCase()]||'#FFD3CC':'');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c||'#ffffff');
 };
 // Vertinimo juosta po kortele.
 function juosta(){
