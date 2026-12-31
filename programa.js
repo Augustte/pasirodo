@@ -70,8 +70,8 @@ function dalys(k){
   return{
     esme:`<p>${esc(p)}</p>`,
     toliau:past(kt)+(x.veikla?`<p class="veik"><b>Pabandykite kartu.</b> ${esc(x.veikla)}</p>`:'')+(v.length?`<p class="sg">Suaugusiajam</p>${past(v)}`:'')
-    +(k.skaicius?`<div class="skc"><b>${esc(k.skaicius[0])}</b><p>${esc(k.skaicius[1])}</p></div>`:'')+(k.faktai.length?`<div class="fk">${k.faktai.map(([a,b])=>`<p><b>${esc(a)}.</b> ${esc(b)}</p>`).join('')}</div>`:'')+(k.zaidimas?'<section class="zaid"></section>':''),
-    vt:vert?(k.ats?`<div class="vtb"><b>Klausimas skiltyje „Spėk“</b><p>${esc(k.spek)}</p><ul>${k.ats.v.map((a,i)=>`<li>${i===k.ats.t?'✓':'–'} ${esc(a)}</li>`).join('')}</ul></div>`:'')+(k.tekstai.d?`<div class="vtb"><b>Su vaiku</b>${past(k.tekstai.d.t.split('\n'))}<p><b>Pabandykite kartu.</b> ${esc(k.tekstai.d.veikla)}</p></div>`:''):'',
+    +(k.skaicius?`<div class="skc"><b>${esc(k.skaicius[0])}</b><p>${esc(k.skaicius[1])}</p></div>`:'')+(k.faktai.length?`<div class="fk">${k.faktai.map(([a,b])=>`<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>`:'')+(k.zaidimas?'<section class="zaid"></section>':''),
+    vt:vert?(k.ats?`<div class="vtb"><b>Klausimas skiltyje „Spėk“</b><p>${esc(k.spek)}</p><ul>${k.ats.v.map((a,i)=>`<li>${i===k.ats.t?'✓':'–'} ${esc(a)}</li>`).join('')}</ul></div>`:'')+(k.tekstai.d?`<div class="vtb"><b>Su vaiku</b>${past(k.tekstai.d.t.split('\n'))}${k.tekstai.d.veikla?`<p><b>Pabandykite kartu.</b> ${esc(k.tekstai.d.veikla)}</p>`:''}</div>`:''):'',
     salt:`<section class="src"><h3>Iš kur tai žinome</h3><ul>${k.saltiniai.map(i=>S[i]).filter(Boolean).map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.pavadinimas)}</a>${lietuv(x.url)?'':' (angl.)'}</li>`).join('')}</ul>${k.busena[0]==='g'?'<p><b>Šaltiniai nesutaria.</b></p>':''}${k.paneigti?`<p>${esc(k.paneigti)}</p>`:''}<button class="ln" data-klaida="${k.id}">${klm(k.id)}</button> <a class="tt" href="#tikriname">Kaip tikriname</a></section>`,
   };
 }
@@ -90,7 +90,7 @@ const galas=(s,i)=>{const kv=s.vt?['Viskas įvertinta',tema?`Temoje „${tema}�
 function skaidre(s,i){
   if(s.r==='gal')return galas(s,i);
   const k=P[s.id],z=sch(k),st=fon(z.f);
-  if(s.r==='sp'&&s.n===undefined)return`<article class="sl kl" data-i="${i}" style="${st}">${lankas(i)}<div class="er"><div class="kls"><h2 tabindex="-1">${esc(k.spek)}</h2>${ats(k,s.o,i)}</div></div></article>`;
+  if(s.r==='sp'&&s.n===undefined)return`<article class="sl kl" data-i="${i}" style="${st}">${lankas(i)}<div class="er"><div class="kls"><h2 tabindex="-1"${k.spek.length>62?` class="${k.spek.length>90?'ilg2':'ilg'}"`:''}>${esc(k.spek)}</h2>${ats(k,s.o,i)}</div></div></article>`;
   const d=dalys(k),m=`<div class="row">${saug(k)}</div>`;
   if(tel())return`<article class="sl tl" data-i="${i}" style="${st}">${lankas(i)}<figure class="vz">${z.s}${slin(k)}</figure><div class="ti">${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2></div><div class="is">${d.esme}${d.toliau}${d.vt}${m}${d.salt}${susije(k,i)}</div></article>`;
   return`<article class="sl" data-i="${i}" style="${st}"><div class="er"><div class="p1"><figure class="vz">${z.s}${slin(k)}</figure><div class="tx">${i||vert||store.get('pazistu')?'':'<div class="pz"><b>Įdomūs patikrinti faktai</b><span>Skrolink žemyn: pirma istorija, tada kitas faktas.</span></div>'}${verd(k,s.n)}<h2 tabindex="-1">${esc(Did(k.antraste))}</h2><span class="zem" aria-hidden="true">${zn('m-arrow-down')}</span>${d.esme}${m}</div></div><div class="p2"><div class="tol">${d.toliau}${d.vt}${d.salt}${susije(k,i)}${m}</div></div></div></article>`;
@@ -210,7 +210,7 @@ function vertinimas(){
 const mygt=()=>{const b=$('#kas');b.hidden=document.body.classList.contains('sr')===tel();b.classList.toggle('on',!!tema||lyg==='d');b.innerHTML=`${zn(tema?TEMOS[tema]:'m-tune-variant')}<span>${esc(tema||'Visos temos')}${lyg==='d'?', su vaiku':''}</span>`};
 const temuSar=()=>Object.entries(TEMOS).filter(([t])=>tinka().some(k=>k.temos.includes(t)));
 const temosM=(t,z,a)=>`<button class="te" ${a}>${zn(z)}${esc(t||'Viskas')}</button>`;
-const KAM={v:['Sau','Tekstai suaugusiems'],d:['Su vaiku','Trumpiau, su veikla dviem']};
+const KAM={v:['Sau','Tekstai suaugusiems'],d:['Su vaiku','Trumpiau, kai kur su bandymu']};
 function rinkis(){
   $('#pas').innerHTML=`<div class="pas"><h2>Ką rodyti</h2>
   <div class="fl" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>`<button data-tema="${esc(t)}" aria-pressed="${t===tema}">${zn(z)}${esc(t||'Visos temos')}</button>`).join('')}</div>
