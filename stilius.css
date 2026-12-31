@@ -94,11 +94,14 @@ dialog{border:0;padding:0;border-radius:28px;background:#fff;color:var(--ink);wi
 
 /* Telefonas: tiesiog slinkimas. Visas faktas savo spalvos: schema, pavadinimas, tekstas; kitas faktas prasideda lanku (.lk). Niekas slinkimo nestabdo. */
 .tt{display:none!important}
+.laikr{display:none}
 @media(max-width:899px){
+.laikr{display:block}
 :root{--v:calc(52px + env(safe-area-inset-top,0px));--ap:env(safe-area-inset-bottom,0px)}
-.tt{display:inline-block!important}header{gap:4px;padding:env(safe-area-inset-top,0px) 12px 0 8px}header nav,.kr{display:none}.logo svg{width:98px}.logo{margin-right:2px}
+.tt{display:inline-block!important}header{gap:4px;padding:env(safe-area-inset-top,0px) 12px 0 8px}header nav,.kr,.logo{display:none}
 /* Sraute antraštė permatoma ir guli ant srauto. Kiekvienas faktas viršuje turi savo spalvos juostą (::before), kuri slenka kartu su juo: tekstas po ja išnyksta, o spalva keičiasi ten, kur eina lankas. */
 .sr header{background:none;color:var(--virst,var(--ink));margin-bottom:calc(-1*var(--v));pointer-events:none}.sr header>*{pointer-events:auto}
+.laikr{position:fixed;top:0;left:0;right:0;height:12px;z-index:10;pointer-events:none;-webkit-background-clip:text;background-clip:text}
 .sr .sl::before,.sr .tl .vz::before{content:"";display:block;flex:none;position:sticky;top:0;z-index:1;height:calc(var(--v) + 20px);margin-bottom:calc(-20px - var(--v));background:var(--fb,var(--f));pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent)}
 .sr .tl .vz::before{margin:calc(-20px - var(--v)) -16px -26px}
 body.sr{background:var(--virsf,#fff)}body.sr:not(.vt){padding-bottom:0}

@@ -168,16 +168,18 @@ function nustatymai(){
   ${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<h2 class="sek">Įsidiegti kaip programėlę</h2><p>iPhone: Safari naršyklėje „Dalintis“, tada „Į pradžios ekraną“. Android: naršyklės meniu, tada „Įdiegti programą“.</p>`}<h2 class="sek">Apie „Pasirodo“</h2><p><a href="#tikriname">Kaip tikriname faktus</a></p>${gali?'<p><a href="#vertinimas">Vertinti korteles iš eilės</a></p>':''}</div>`;
 }
 // Telefone juostos spalva slenka kartu su faktu (stilius.css, .sl::before). Čia tik užrašas, štampas ir fonas už laikrodžio: jie pasikeičia tada, kai pro juos praeina lankas.
-let virsB='';
+// iPhone (nuo iOS 26) theme-color nežiūri: juostą už laikrodžio nudažo pagal prie viršaus pritvirtinto elemento fono spalvą ir ją perskaito iš naujo tik tokiam elementui atsiradus ar dingus. Todėl kaskart įdedamas naujas nematomas .laikr.
+let virsB='',laikrC,laikrE=null;
 const STAMP={'#16324F':'#FF7A6C','#23201E':'#FF6A5C'};
 const virsus=()=>{
   const f=$('.feed'),e=document.documentElement;let c='',t='',u='';
   if(f&&tel()&&document.body.classList.contains('sr')){
     const w=f.clientWidth*.06,kas=y=>{let a=null;for(let i=Math.max(0,sri-3);i<f.children.length&&f.children[i].offsetTop<=y;i++)a=f.children[i];const z=a?.querySelector('.vz[style]'),m=z&&y-w<a.offsetTop+z.offsetHeight&&z.style.getPropertyValue('--fb').match(/#\w+/g),v=a?.style.getPropertyValue('--f').trim()||'';return[v,m?m[0]:v,m?m[1]:v]};
-    c=kas(f.scrollTop+w)[0];[,t,u]=kas(f.scrollTop+$('header').offsetHeight-26+w);
+    c=kas(f.scrollTop+w)[1];[,t,u]=kas(f.scrollTop+$('header').offsetHeight-26+w);
   }
   if(c+t+u===virsB)return;virsB=c+t+u;const r=t&&rasalas(t),d=(n,v)=>v?e.style.setProperty(n,v):e.style.removeProperty(n);
   d('--virsf',c);d('--virst',r);d('--stampas',u&&rasalas(u)==='#fff'?STAMP[u.toUpperCase()]||'#FFD3CC':'');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c||'#ffffff');
+  if(c!==laikrC){laikrC=c;const n=document.createElement('div');n.className='laikr';n.style.backgroundColor=c||'#ffffff';document.body.append(n);laikrE?.remove();laikrE=n}
 };
 // Vertinimo juosta po kortele.
 function juosta(){
