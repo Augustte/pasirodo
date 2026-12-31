@@ -90,7 +90,7 @@ dialog{border:0;padding:0;background:#fff;color:var(--ink);width:min(720px,calc(
 .tt{display:none!important}
 @media(max-width:899px){
 :root{--v:env(safe-area-inset-top,0px);--ap:calc(58px + env(safe-area-inset-bottom,0px))}
-.tt{display:inline-block!important}header{position:static;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 10px 0 16px}.sr header{height:var(--v);padding:0}.sr .logo,.sr .kas,.kr,nav a[href="#tikriname"]{display:none}.logo{margin-right:auto}.kas{margin:0;max-width:60vw}
+.tt{display:inline-block!important}header{position:static;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 10px 0 16px}.sr header{height:var(--v);padding:0;background:var(--virs,#fff)}body.sr{background:var(--virsf,#fff)}.sr .logo,.sr .kas,.kr,nav a[href="#tikriname"]{display:none}.logo{margin-right:auto}.kas{margin:0;max-width:60vw}
 /* Apatinė juosta: viršus išlenktas kaip lankas tarp faktų. */
 header nav{position:fixed;left:0;right:0;bottom:0;height:var(--ap);padding:0 4px env(safe-area-inset-bottom,0px);background:#fff;z-index:9}
 header nav::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:15px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 15' preserveAspectRatio='none'%3E%3Cpath d='M-9 20V13.500Q200 -10.500 409 13.500V20z' fill='%23fff' stroke='%2323201e' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100%}

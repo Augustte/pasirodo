@@ -142,7 +142,7 @@ document.addEventListener('wheel',e=>{
 },{passive:false});
 // Kiek kompiuteryje jau pakilęs kortelės tekstas.
 const pakilk=()=>{const f=$('.feed');if(!f)return;for(let i=Math.max(0,sri-1);i<sri+3;i++){const a=f.children[i];if(a)a.style.setProperty('--pr',Math.min(1,Math.max(0,(f.scrollTop-a.offsetTop)/f.clientHeight/.24-.08)).toFixed(3))}};
-const perpiesk=(i,fok)=>{const a=$('.feed')?.children[i];if(!a)return;const t=document.createElement('template');t.innerHTML=skaidre(sr[i],i);const n=t.content.firstElementChild,f=$('.feed'),y=a.offsetTop;stebi.unobserve(a);a.replaceWith(n);stebi.observe(n);paruosk(n);f.scrollTo({top:y,behavior:'instant'});if(!tel())pakilk();n.classList.add('ats_');if(fok)n.querySelector(fok)?.focus({preventScroll:true})};
+const perpiesk=(i,fok)=>{const a=$('.feed')?.children[i];if(!a)return;const t=document.createElement('template');t.innerHTML=skaidre(sr[i],i);const n=t.content.firstElementChild,f=$('.feed'),y=a.offsetTop;stebi.unobserve(a);a.replaceWith(n);stebi.observe(n);paruosk(n);f.scrollTo({top:y,behavior:'instant'});if(!tel())pakilk();n.classList.add('ats_');virsus();if(fok)n.querySelector(fok)?.focus({preventScroll:true})};
 // Įterpia kortelę tuoj po dabartinės ir prie jos nuslenka.
 const iterpk=id=>{const k=P[id],s={id,r:klaus(k)?'sp':'fa',o:k.ats?mais(k.ats.v.map((_,i)=>i)):0};
   if(!sr.length)sr=[s],sri=0;else if(sr[sri].id!==id){sr=[...sr.slice(0,sri+1),s,...sr.slice(sri+1).filter(x=>x.id!==id)];sri++}
@@ -167,6 +167,17 @@ function nustatymai(){
   <ul class="queue">${L.map(({k,a,p,t})=>`<li><h3>${esc(Did(k.antraste))}</h3>${p.length?`<p>${esc(p.join(', '))}</p>`:''}${t?`<p>${esc(t)}</p>`:''}<div class="ve"><button class="ln" data-klaida="${k.id}">${a?'Keisti':'Papildyti'}</button>${a?`<button class="ln" data-ptr="${k.id}">Ištrinti</button>`:''}</div></li>`).join('')}</ul>`:'<p>Kol kas tuščia. Radus klaidą, po fakto istorija paspausk „Radau klaidą“, ir pastaba atsiras čia.</p>'}
   ${matchMedia('(display-mode:standalone)').matches||navigator.standalone?'':`<h2 class="sek">Įsidiegti kaip programėlę</h2><p>iPhone: Safari naršyklėje „Dalintis“, tada „Į pradžios ekraną“. Android: naršyklės meniu, tada „Įdiegti programą“.</p>`}<h2 class="sek">Apie „Pasirodo“</h2><p><a href="#tikriname">Kaip tikriname faktus</a></p>${gali?'<p><a href="#vertinimas">Vertinti korteles iš eilės</a></p>':''}</div>`;
 }
+// Telefone juosta už laikrodžio ir baterijos perima viršuje esančio fakto spalvą. iPhone ją ima iš theme-color, viršutinės juostos arba puslapio fono.
+let virsB='';
+const virsus=()=>{
+  const f=$('.feed'),e=document.documentElement;let v='',c='#ffffff';
+  if(f&&tel()&&document.body.classList.contains('sr')){
+    const y=f.scrollTop+f.clientWidth*.07;let a=null;for(let i=Math.max(0,sri-3);i<f.children.length&&f.children[i].offsetTop<=y;i++)a=f.children[i];
+    if(a?.dataset.i){c=v=a.style.getPropertyValue('--f').trim();const s=sr[+a.dataset.i],z=a.querySelector('.vz');
+      if(z&&s&&P[s.id]&&f.scrollTop<a.offsetTop+z.offsetHeight){const m=lankoF(P[s.id],0)[0].match(/offset="([\d.]+%)" stop-color="(#\w+)".*stop-color="(#\w+)"/);if(m)v=`linear-gradient(90deg,${m[2]} ${m[1]},${m[3]} ${m[1]})`}}
+  }
+  if(v+c===virsB)return;virsB=v+c;v?e.style.setProperty('--virs',v):e.style.removeProperty('--virs');v?e.style.setProperty('--virsf',c):e.style.removeProperty('--virsf');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);
+};
 // Vertinimo juosta po kortele.
 function juosta(){
   let e=$('#vj');if(!vert||!document.body.classList.contains('sr')){if(e)e.hidden=true;return}
@@ -263,7 +274,7 @@ function eik(){
   document.body.classList.toggle('sr',sraute);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.title=k?`${sp?k.trumpai:Did(k.antraste)} | Pasirodo`:p==='srautas'?'Pasirodo':`${{spek:'Spėk',temos:'Paieška',mano:'Kolekcija',nustatymai:'Nustatymai',tikriname:'Kaip tikriname',vertinimas:'Vertinimas'}[p]} | Pasirodo`;
-  PUSL[p]();mygt();juosta();
+  PUSL[p]();mygt();juosta();virsus();
   if(dabar!==h){scrollTo(0,scroll[h]||0);if(!pirmas||sraute)$(sraute?'.feed':'h1')?.focus({preventScroll:true})}
   dabar=h;
 }
@@ -300,7 +311,7 @@ document.addEventListener('click',async ev=>{
 });
 // Iš kolekcijos ar paieškos atverta kortelė rodoma nuo pradžios.
 document.addEventListener('click',e=>{const a=e.target.closest('a.card');if(a)delete vietos[a.hash.slice(1)]},true);
-document.addEventListener('scroll',e=>{if(e.target.classList?.contains('feed')&&!tel())pakilk()},true);
+document.addEventListener('scroll',e=>{if(e.target.classList?.contains('feed'))tel()?virsus():pakilk()},true);
 document.addEventListener('input',e=>{const t=e.target;if('karstis'in t.dataset)kait(t.closest('.sl'),+t.value);if('saule'in t.dataset)lenk(t.closest('.sl'),t.value/100);if(e.target.id==='ieska'){ieska=e.target.value;kiek=24;rez()}});
 document.addEventListener('submit',async ev=>{
   if(ev.target.id==='vf'){ev.preventDefault();const t=$('#vp').value.trim(),b=ev.target.querySelector('button');if(!t)return;
