@@ -9,7 +9,9 @@ const zn=(n,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${c?` color="${c}"`:
 const TEMOS={Juokingiausi:'m-emoticon-lol',Išradimai:'m-lightbulb-on',Istorija:'m-castle',Gyvūnai:'m-paw',Kosmosas:'g-ringed-planet','Kaip tai veikia':'m-cog',Žodžiai:'m-chat',Šventės:'g-party-popper',Lietuva:'m-pine-tree',Kūnas:'m-stomach',Žemė:'m-earth',Maistas:'m-silverware-fork-knife'};
 // Rašalas ant spalvoto fono: tamsus arba baltas, kad visada būtų aišku skaityti.
 const rasalas=h=>{const v=[1,3,5].map(i=>{const x=parseInt(h.slice(i,i+2),16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]<.24?'#fff':'#23201e'};
-const fon=h=>{const t=rasalas(h);return`--f:${h};--t:${t};--tb:${t==='#fff'?'#23201e':'#fff'}`};
+// Atsakymo raidės: žalia ir raudona, kurių atspalvis parinktas pagal fono šviesumą (įvertinta schemų spalvoms).
+const ATSP={'#8CC4DE':['#0E4A2A','#7A120C'],'#E5A823':['#0E4A2A','#7A120C'],'#16324F':['#A6EDBE','#FFB9B0'],'#23201E':['#A6EDBE','#FFB9B0']};
+const fon=h=>{const t=rasalas(h),[g,n]=ATSP[h.toUpperCase()]||(t==='#fff'?['#C9F7D6','#FFD3CC']:['#1B6B40','#B3261E']);return`--f:${h};--t:${t};--tb:${t==='#fff'?'#23201e':'#fff'};--gerai:${g};--blogai:${n}`};
 const pranesk=s=>{const e=$('#pran');e.textContent=s;clearTimeout(pranesk.t);pranesk.t=setTimeout(()=>e.textContent='',2400)};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('pasirodo-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('pasirodo-'+k,JSON.stringify(v))}catch{}}};
 let K=[],P={},S={},lyg=store.get('lygis','v'),spelioti=false,tema='',ieska='',kiek=24,sr=[],sri=0,zaid=null,Z={},db=null,as_=null,eile=null,klaida='',ilga=0;
@@ -53,7 +55,7 @@ function pildyk(){
     sr.push({id:k.id,r:spelioti&&k.ats?'sp':'fa',o:k.ats?mais(k.ats.v.map((_,i)=>i)):0})}
 }
 const saug=k=>`<button class="b p" data-mano="${k.id}" aria-pressed="${mano.has(k.id)}">${mano.has(k.id)?'Išsaugota':'Išsaugoti'}</button><button class="b p" data-dalis="${k.id}">Dalintis</button>`;
-// Atsakymas: žalias blokas su varnele visada rodo teisingą, raudonas su kryželiu – tavo klaidą.
+// Atsakymas: žalios raidės su varnele visada rodo teisingą, raudonos su kryželiu – tavo klaidą.
 const vz_={ne:'M5 5L19 19M19 5L5 19',taip:'M4 13L10 19L20 6'},blok=(c,z,t)=>`<p class="${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${vz_[c]}" fill="none" stroke="currentColor" stroke-width="4"/></svg><span>${z} <b>${esc(t)}</b></span></p>`;
 const verd=(k,n)=>{if(n===undefined)return'';const a=k.ats;return`<div class="verd" role="status">${n===a.t?blok('taip','Atspėjai!',a.v[a.t]):blok('ne','Ne visai.',a.v[n])+blok('taip','Teisingai:',a.v[a.t])}</div>`};
 const ats=(k,o,i)=>`<div class="ats">${o.map(n=>`<button data-spek="${i}" data-n="${n}">${esc(k.ats.v[n])}</button>`).join('')}</div>`;
