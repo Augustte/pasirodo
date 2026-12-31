@@ -216,11 +216,11 @@ const temuSar=()=>Object.entries(TEMOS).filter(([t])=>tinka().some(k=>k.temos.in
 const temosM=(t,z,a)=>`<button class="te" ${a}>${zn(z)}${esc(t||'Viskas')}</button>`;
 // Kam skirti tekstai (didelis perjungiklis) ir temos. Tas pats telefono meniu ir kompiuterio filtre.
 const filtras=()=>`<div class="kam" role="group" aria-label="Kam skirti tekstai"${vert?' hidden':''}>${['d','v'].map(l=>`<button data-lyg="${l}" aria-pressed="${l===lyg}">${LYG[l]}</button>`).join('')}</div>
-  <div class="fl" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>`<button data-tema="${esc(t)}" aria-pressed="${t===tema}">${zn(z)}${esc(t||'Visos temos')}</button>`).join('')}</div>`;
+  <div class="fl tmf" role="group" aria-label="Tema">${[['','m-shuffle-variant']].concat(temuSar()).map(([t,z])=>`<button data-tema="${esc(t)}" aria-pressed="${t===tema}">${zn(z)}${esc(t||'Visos temos')}</button>`).join('')}</div>`;
 const VIETOS={temos:['Paieška','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/>'],srautas:['Srautas','<rect x="4" y="3.500" width="16" height="17" rx="3.500"/><path d="M4 15.500Q12 9.500 20 15.500"/>'],spek:['Spėk','<circle cx="12" cy="12" r="9"/><path d="M9.300 9.600a2.800 2.800 0 1 1 4.300 2.300c-1 .7-1.600 1.200-1.600 2.200M12 17v.01"/>'],mano:['Kolekcija','<path d="M6 5.500a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15l-6-4.600-6 4.600z"/>'],nustatymai:['Nustatymai','<path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle cx="14" cy="8" r="2.700"/><circle cx="10" cy="16" r="2.700"/>']};
 let vieta='';
 function meniu(){
-  $('#men').innerHTML=`<div class="zyma" aria-hidden="true">${$('.logo').innerHTML}</div><nav aria-label="Puslapiai">${Object.entries(VIETOS).map(([h,[t,d]])=>`<a href="#${h}"${h===vieta?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</a>`).join('')}</nav>${filtras()}`;
+  $('#men').innerHTML=`<div class="zyma" aria-hidden="true">${$('.logo').innerHTML}</div><nav aria-label="Puslapiai">${Object.entries(VIETOS).map(([h,[t,d]])=>`<a href="#${h}"${h===vieta?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</a>`).join('')}<button data-dalapp><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500 12 3.500l4 4M7 11H5.500v9.500h13V11H17"/></svg>Dalintis programėle</button></nav><h2 class="fz">Filtrai</h2>${filtras()}`;
 }
 function rinkis(){
   if($('#men').open){meniu();return}
@@ -294,7 +294,7 @@ document.addEventListener('click',async ev=>{
   if(ev.target.id==='pas'||ev.target.id==='vd'||ev.target.id==='men'&&ev.clientX>ev.target.getBoundingClientRect().right-4){ev.target.close();return}
   if(ev.target.closest('#men a')){$('#men').close();return}
   const b=ev.target.closest('button,a[data-pgit]');if(!b)return;const d=b.dataset;
-  if(b.id==='mm'){meniu();$('#men').showModal();$('#men [aria-current]')?.focus()}
+  if(b.id==='mm'){meniu();$('#men').showModal();$('#men').focus()}
   else if(b.id==='kas'){if(tel()){tema='';persijunk()}else{rinkis();$('#pas').showModal()}}
   else if('uzdaryk'in d){$('#pas').close();if(!document.body.classList.contains('sr'))location.hash=spelioti?'spek':'srautas'}
   else if(d.lyg){lyg=d.lyg;store.set('lygis',lyg);if($('dialog[open]'))persijunk();else{naujasSr();eik();$(`main [data-lyg="${lyg}"]`)?.focus()}}
@@ -314,6 +314,10 @@ document.addEventListener('click',async ev=>{
   else if('vuz'in d)$('#vd').close();
   else if('vis'in d){const v=$('#vd'),k=P[v.dataset.id];v.close();ivertink(k,'ne',[...v.querySelectorAll('[data-prz][aria-pressed=true]')].map(x=>x.textContent),$('#vk').value.trim())}
   else if('vpr'in d||'vst'in d||d.vei){const n=!('vst'in d);if(n!==vert||d.vei){vert=n;store.set('vert',vert);rezimas();tema='';naujasSr();if(d.vei)iterpk(d.vei)}location.hash=spelioti?'spek':'srautas'}
+  else if(d.dalapp!==undefined){
+    const u='https://augustte.github.io/pasirodo/';
+    try{if(navigator.share){await navigator.share({title:'Pasirodo',text:'Pasirodo: įdomūs patikrinti faktai lietuviškai',url:u});return}}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(u);$('#men').close();pranesk('Programėlės nuoroda nukopijuota')}catch{$('#men').close();pranesk('Nukopijuoti nepavyko')}}
   else if(d.dalis){const k=P[d.dalis],u=NUORODA+'#'+k.id;if(navigator.share){navigator.share({title:'Pasirodo',text:Did(k.antraste),url:u}).catch(()=>{});return}try{await navigator.clipboard.writeText(`Pasirodo, ${k.antraste}.\n${NUORODA}#${k.id}`);pranesk('Faktas ir nuoroda nukopijuoti')}catch{pranesk('Nukopijuoti nepavyko')}}
   else if('daugiau'in d){kiek+=24;rez()}
   else if(d.sp!==undefined){zaid.at=+d.sp;zaisk(1)}
