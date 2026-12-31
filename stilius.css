@@ -85,8 +85,8 @@ dialog{border:0;padding:0;border-radius:28px;background:#fff;color:var(--ink);wi
 .zaid{border-radius:var(--k);margin-top:26px;background:var(--f);color:var(--t);padding:20px}.zaid h2{font-size:24px}.kas_{text-align:center;padding:12px 0}.kas_ svg{width:128px;height:128px}.kas_ h3{font-size:22px;margin-top:6px}.zaid .row{margin-top:12px}.kruv{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;border-top:3px solid currentColor;padding-top:12px}.kruv svg{width:40px;height:40px}
 #pran{position:fixed;left:50%;bottom:calc(var(--ap) + var(--vb) + 20px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:13px 22px;border-radius:26px;font-weight:600;z-index:20;max-width:92vw}#pran:empty{display:none}
 
-/* Kairysis meniu (telefone). Kraštas išlenktas kaip lankas tarp faktų. */
-#men{margin:0;width:min(88vw,372px);max-width:none;height:100dvh;max-height:none;border-radius:0 34px 34px 0/0 50% 50% 0;padding:calc(env(safe-area-inset-top,0px) + 18px) 32px calc(env(safe-area-inset-bottom,0px) + 22px) 14px;scrollbar-width:none}#men[open]{animation:is_kaires .24s cubic-bezier(.2,.8,.3,1)}@keyframes is_kaires{from{transform:translateX(-100%)}}
+/* Kairysis meniu (telefone). */
+#men{margin:0;width:min(86vw,348px);max-width:none;height:100dvh;max-height:none;border-radius:0;padding:calc(env(safe-area-inset-top,0px) + 18px) 14px calc(env(safe-area-inset-bottom,0px) + 22px) 14px;scrollbar-width:none}#men[open]{animation:is_kaires .24s cubic-bezier(.2,.8,.3,1)}@keyframes is_kaires{from{transform:translateX(-100%)}}
 #men nav{display:grid;gap:2px;margin-bottom:20px}#men nav a{height:54px;gap:15px;padding:0 16px;font-size:23px;font-weight:500;color:var(--ink)}#men nav a[aria-current]{font-weight:700}#men nav svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#men .kam{margin-bottom:14px}#men .fl button{min-height:40px;padding:5px 14px 5px 11px}
 
 /* Telefonas: tiesiog slinkimas. Visas faktas savo spalvos: schema, pavadinimas, tekstas; kitas faktas prasideda lanku (.lk). Niekas slinkimo nestabdo. */
@@ -108,8 +108,8 @@ dialog{border:0;padding:0;border-radius:28px;background:#fff;color:var(--ink);wi
 .is .skc{display:block;margin-top:20px}.is .skc b{font-size:26px;font-weight:600}.is .skc p{margin-top:3px}.is .fk{margin-top:26px}.is .fk p{margin-top:20px}
 .is>.row{margin-top:28px}.is>.row .b.p{background:color-mix(in srgb,currentColor 13%,transparent);color:inherit;min-height:46px}
 .is .src{margin-top:28px;font-size:15px}.is .src h3{font-size:15px}.src li{margin:11px 0}.src li a{padding:8px 0}.src>a{margin-right:14px}.is .kur{gap:8px;margin-top:24px}.is .kur button{padding:14px 18px}
-/* Po atsakymais, dar prieš lanką, paliekama ketvirtis ekrano. Klausimas aukštesnis už ekraną per vieną lanką: vienu metu matosi daugiausia dvi kortelės. */
-.kl,.kl .er,.kl .kls{height:auto;min-height:calc(var(--h) + var(--ap) + 14vw + 12px)}.kl .kls{justify-content:flex-end;gap:26px;padding:28px 20px calc(14vw + var(--ap) + var(--h)*.2)}.ats{justify-items:stretch}.kls h2{font-size:clamp(32px,10.4vw,52px)}.kls h2.ilg{font-size:clamp(27px,8.5vw,44px);line-height:1.08}.kls h2.ilg2{font-size:clamp(24px,7.3vw,38px);line-height:1.12}
+/* Klausimas su atsakymais stovi matomos dalies viduryje: viršuje ir apačioje vienodai vietos. Klausimas aukštesnis už ekraną per vieną lanką: vienu metu matosi daugiausia dvi kortelės. */
+.kl,.kl .er,.kl .kls{height:auto;min-height:calc(var(--h) + var(--ap) + 14vw + 12px)}.kl .kls{justify-content:center;gap:26px;padding:20px 20px calc(14vw + var(--ap) + 12px + 32px)}.ats{justify-items:stretch}.kls h2{font-size:clamp(32px,10.4vw,52px)}.kls h2.ilg{font-size:clamp(27px,8.5vw,44px);line-height:1.08}.kls h2.ilg2{font-size:clamp(24px,7.3vw,38px);line-height:1.12}
 .two,.steps{grid-template-columns:minmax(0,1fr)}.steps{margin:0 0 44px}.steps div{display:grid;grid-template-columns:60px 1fr;gap:0 18px}.steps svg{width:60px;height:60px;grid-row:1/3}
 .tm{grid-template-columns:repeat(2,minmax(0,1fr))}.te{padding:6px 14px;gap:10px;font-size:16px;min-height:52px}.te svg{width:26px;height:26px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.card h3{font-size:17px}
 #pran{pointer-events:none;width:max-content;max-width:min(92vw,400px);text-align:center;font-size:16px;line-height:1.35}
